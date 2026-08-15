@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#07080B">
+  <title>Wealth OS • Terminal Financier & FIRE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ink: '#07080B',
+            inkElevated: '#0C0E14',
+            surface: '#11141C',
+            surfaceHover: '#171B26',
+            gold: '#C9A24B',
+            goldBright: '#E8C775',
+            positive: '#35C48A',
+            negative: '#E2604B',
+            steel: '#6E7BAE',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 20px);
+      --sab: env(safe-area-inset-bottom, 20px);
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #07080B;
+      background-image: radial-gradient(ellipse 95% 45% at 50% -12%, rgba(201,162,75,0.07), transparent);
+      background-attachment: fixed;
+      color: #F3F1EC;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-top: var(--sat);
+      padding-bottom: calc(var(--sab) + 90px);
+    }
+    .num-mono, .font-mono {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.015em;
+    }
+    :focus-visible {
+      outline: 2px solid #C9A24B;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    /* Surfaces & Cartes */
+    .surface-card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.028) 0%, rgba(255,255,255,0) 50%), #11141C;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 1px 0 0 rgba(255,255,255,0.04) inset, 0 16px 30px -18px rgba(0,0,0,0.65);
+    }
+    .surface-hero {
+      position: relative;
+      background: radial-gradient(120% 100% at 50% 0%, rgba(201,162,75,0.13), transparent 60%), #0C0E14;
+      border: 1px solid rgba(201,162,75,0.24);
+      box-shadow: 0 24px 60px -22px rgba(201,162,75,0.18), 0 1px 0 0 rgba(255,255,255,0.05) inset;
+      overflow: hidden;
+    }
+    .surface-hero-fire {
+      position: relative;
+      background: radial-gradient(120% 100% at 50% 0%, rgba(110,123,174,0.18), transparent 60%), #0C0E14;
+      border: 1px solid rgba(110,123,174,0.28);
+      box-shadow: 0 24px 60px -22px rgba(110,123,174,0.18), 0 1px 0 0 rgba(255,255,255,0.05) inset;
+      overflow: hidden;
+    }
+    .surface-sheet {
+      background: #0C0E14;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 -20px 50px rgba(0,0,0,0.8);
+    }
+    .surface-dock {
+      background: rgba(12,14,20,0.92);
+      border: 1px solid rgba(255,255,255,0.11);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      box-shadow: 0 -10px 32px rgba(0,0,0,0.65);
+    }
+
+    .touch-press:active {
+      transform: scale(0.965);
+      transition: transform 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .privacy-active .privacy-blur {
+      filter: blur(8px) !important;
+      user-select: none !important;
+      pointer-events: none !important;
+      transition: filter 0.18s ease;
+    }
+    ::-webkit-scrollbar { display: none; }
+
+    /* Toasts */
+    #toastStack {
+      position: fixed;
+      top: calc(var(--sat) + 54px);
+      left: 0; right: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast-item {
+      max-width: 88%;
+      background: #141822;
+      border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(20px);
+      color: #F3F1EC;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      opacity: 0;
+      transform: translateY(-12px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast-item.toast-show { opacity: 1; transform: translateY(0); }
+    .toast-item.toast-success { border-color: rgba(53,196,138,0.5); }
+    .toast-item.toast-error { border-color: rgba(226,96,75,0.5); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .tab-enter { animation: tabFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+      @keyframes tabFadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-gold selection:text-ink">
+
+  <div id="toastStack"></div>
+
+  <!-- TOP APP HEADER -->
+  <header class="px-4 pt-3 pb-3 flex items-center justify-between sticky top-0 z-20 backdrop-blur-md bg-ink/75 border-b border-white/6">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-[10px] bg-gradient-to-br from-goldBright to-gold text-ink flex items-center justify-center font-black text-xs shadow-lg shadow-gold/25">
+        &euro;
+      </div>
+      <div>
+        <h1 class="text-sm font-extrabold tracking-tight text-[#F3F1EC] leading-tight flex items-center gap-1.5">
+          WEALTH OS <span class="text-[9px] px-1.5 py-0.5 rounded-md bg-gold/12 text-gold border border-gold/30 font-bold uppercase tracking-wider font-mono">Terminal</span>
+        </h1>
+        <div class="flex items-center gap-1.5 text-[10px] text-[#787B86] font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+          <span id="syncStatusLabel">Terminal Synchronise</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2">
+      <!-- BOUTON PRIVACY -->
+      <button onclick="togglePrivacyMode()" id="privacyToggleBtn" class="w-8 h-8 rounded-full surface-card flex items-center justify-center text-[#9DA0AB] touch-press" title="Masquer les montants">
+        <i data-lucide="eye" class="w-3.5 h-3.5" id="privacyIcon"></i>
+      </button>
+      <button onclick="openConfigDrawer()" class="w-8 h-8 rounded-full surface-card flex items-center justify-center text-[#9DA0AB] touch-press">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+      </button>
+      <button onclick="fetchStockPrices()" class="w-8 h-8 rounded-full bg-gold/12 border border-gold/35 flex items-center justify-center text-gold touch-press">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="refreshIcon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW CONTAINER -->
+  <main class="px-4 pt-3 max-w-lg mx-auto space-y-4">
+
+    <!-- ============================================== -->
+    <!-- TAB 1: OVERVIEW                                -->
+    <!-- ============================================== -->
+    <div id="tab-overview" class="space-y-4 tab-content">
+      
+      <!-- HERO PATRIMOINE -->
+      <div class="surface-hero rounded-[24px] p-5">
+        <div class="flex justify-between items-start relative">
+          <div>
+            <span class="text-[11px] font-bold text-gold uppercase tracking-widest flex items-center gap-1.5">
+              <i data-lucide="wallet" class="w-3.5 h-3.5"></i> Patrimoine Net Total
+            </span>
+            <div class="text-3xl font-black tracking-tight text-[#F7F5F0] mt-1 num-mono privacy-blur" id="heroNetWorth">0,00 &euro;</div>
+          </div>
+          <div class="text-right">
+            <span id="financialHealthScoreBadge" class="text-xs font-black font-mono px-2.5 py-1 rounded-full border flex items-center gap-1 justify-end bg-gold/12 text-gold border-gold/30">
+              <i data-lucide="activity" class="w-3 h-3"></i> 94/100
+            </span>
+            <div id="athIndicator" class="text-[10px] font-medium text-[#787B86] mt-1 num-mono privacy-blur">ATH : 0,00 &euro;</div>
+          </div>
+        </div>
+
+        <!-- Jauge d'objectif -->
+        <div class="mt-5 p-3.5 rounded-2xl bg-black/40 border border-white/6 space-y-2 relative">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-[#C8CAD2] font-bold flex items-center gap-1.5">
+              <i data-lucide="target" class="w-3.5 h-3.5 text-gold"></i>
+              <span id="heroMilestoneTitle">Objectif : 100 000 &euro;</span>
+            </span>
+            <span class="text-gold font-extrabold text-[11px] num-mono privacy-blur" id="heroRemainingGoalText">Reste 0,00 &euro;</span>
+          </div>
+          <div class="w-full bg-white/6 h-2 rounded-full overflow-hidden border border-white/5">
+            <div id="heroProgressBar" class="bg-gradient-to-r from-gold to-goldBright h-full rounded-full transition-all duration-700 shadow-sm" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Piliers de performance -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/8 text-left relative">
+          <div class="bg-black/30 p-2.5 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86] uppercase font-semibold">Plus-Value</div>
+            <div id="kpiPlusValue" class="text-xs font-black text-positive mt-0.5 num-mono privacy-blur">+0,00 &euro;</div>
+            <div id="kpiPlusValuePct" class="text-[9px] text-positive/80 font-bold num-mono">+0,0%</div>
+          </div>
+          <div class="bg-black/30 p-2.5 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86] uppercase font-semibold">Rendement TRI</div>
+            <div id="kpiTRI" class="text-xs font-black text-steel mt-0.5 num-mono">+8,91%</div>
+            <div class="text-[9px] text-[#787B86]">Annualise</div>
+          </div>
+          <div class="bg-black/30 p-2.5 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86] uppercase font-semibold">Passif Annuel</div>
+            <div id="kpiPassiveYield" class="text-xs font-black text-gold mt-0.5 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[9px] text-gold/70">Est. / an</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUTAGE DCA AVANCÉ -->
+      <div class="surface-card rounded-[22px] p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-gold/12 text-gold flex items-center justify-center font-bold text-xs">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-[#F3F1EC] uppercase tracking-wider">Routage DCA Precis</h3>
+              <p class="text-[10px] text-[#787B86]">Ordres calcules sur votre surplus du mois</p>
+            </div>
+          </div>
+          <span id="dcaSurplusBadge" class="text-[10px] font-black font-mono px-2.5 py-0.5 rounded-full bg-gold/12 text-gold border border-gold/25 privacy-blur">+0,00 &euro; dispo</span>
+        </div>
+
+        <div id="dcaRecommendationList" class="space-y-2 pt-1 text-xs"></div>
+      </div>
+
+      <!-- BANDEAU ACCÈS FIRE -->
+      <div class="surface-hero-fire rounded-[22px] p-4 flex items-center justify-between touch-press" onclick="switchTab('fire')">
+        <div class="flex items-center gap-3 relative">
+          <div class="w-10 h-10 rounded-2xl bg-steel/18 border border-steel/40 text-[#B8C0EA] flex items-center justify-center font-black text-xs">
+            FIRE
+          </div>
+          <div>
+            <div class="text-xs font-bold text-[#F3F1EC] flex items-center gap-1.5">
+              Simulateur d'Independance FIRE <span class="text-[9px] px-2 py-0.5 rounded-full bg-steel/18 text-[#B8C0EA] font-black">Actif</span>
+            </div>
+            <div class="text-[11px] text-[#B8C0EA] mt-0.5 num-mono privacy-blur" id="heroFireSummaryText">Objectif : Calcul en cours...</div>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-[#B8C0EA] relative"></i>
+      </div>
+
+      <!-- Split Actions vs Cash -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="surface-card rounded-2xl p-4 touch-press" onclick="switchTab('holdings')">
+          <div class="flex items-center justify-between text-[#787B86] text-xs">
+            <span class="font-bold flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-gold"></i> Actions &amp; ETF</span>
+          </div>
+          <div id="stocksSubTotal" class="text-base font-black text-[#F3F1EC] mt-1.5 num-mono privacy-blur">0,00 &euro;</div>
+          <div id="stocksPLSub" class="text-[10px] font-bold text-positive mt-0.5 num-mono privacy-blur">+0,00 &euro; (+0,0%)</div>
+        </div>
+
+        <div class="surface-card rounded-2xl p-4 touch-press" onclick="switchTab('holdings')">
+          <div class="flex items-center justify-between text-[#787B86] text-xs">
+            <span class="font-bold flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-steel"></i> Epargne &amp; Cash</span>
+          </div>
+          <div id="savingsSubTotal" class="text-base font-black text-[#F3F1EC] mt-1.5 num-mono privacy-blur">0,00 &euro;</div>
+          <div id="savingsYieldSub" class="text-[10px] font-bold text-gold mt-0.5 num-mono privacy-blur">+0,00 &euro; / an</div>
+        </div>
+      </div>
+
+      <!-- Snapshot Cash Flow -->
+      <div class="surface-card rounded-[22px] p-4 space-y-2.5 touch-press" onclick="switchTab('budget')">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-[#E5E3DD] flex items-center gap-1.5">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-gold"></i> Cash Flow Mensuel
+          </span>
+          <span id="savingsRateBadge" class="text-[10px] font-black font-mono px-2 py-0.5 rounded-full bg-gold/12 text-gold border border-gold/25">
+            0% Epargne
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center pt-1">
+          <div class="bg-black/30 p-2 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86]">Revenus</div>
+            <div id="summaryIncome" class="text-xs font-bold text-positive mt-0.5 num-mono privacy-blur">0,00 &euro;</div>
+          </div>
+          <div class="bg-black/30 p-2 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86]">Depenses</div>
+            <div id="summaryExpenses" class="text-xs font-bold text-negative mt-0.5 num-mono privacy-blur">0,00 &euro;</div>
+          </div>
+          <div class="bg-black/30 p-2 rounded-xl border border-white/5">
+            <div class="text-[9px] text-[#787B86]">Capacite</div>
+            <div id="summarySurplus" class="text-xs font-bold text-gold mt-0.5 num-mono privacy-blur">+0,00 &euro;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Doughnut Allocation -->
+      <div class="surface-card rounded-[22px] p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold flex items-center gap-2 text-[#F3F1EC] uppercase tracking-wider">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-gold"></i> Repartition du Patrimoine
+          </h2>
+          <span id="allocationRatioLabel" class="text-[11px] font-bold text-[#9DA0AB] num-mono">70% Actions / 30% Cash</span>
+        </div>
+
+        <div class="relative h-44 flex items-center justify-center">
+          <canvas id="mobileAllocationChart"></canvas>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-white/6">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-[#787B86]">Cible Actions : <b id="sliderStockVal" class="text-gold num-mono">70%</b></span>
+            <span class="text-[#787B86]">Cible Cash : <b id="sliderSavingsVal" class="text-steel num-mono">30%</b></span>
+          </div>
+          <input type="range" id="targetSlider" min="10" max="90" value="70" oninput="handleTargetChange(this.value)" class="w-full accent-gold h-2 bg-white/8 rounded-lg cursor-pointer">
+        </div>
+
+        <div id="rebalanceNoticeBox" class="p-3.5 rounded-2xl bg-black/35 border border-white/6 text-xs">
+          <div class="font-bold text-[#E5E3DD] flex items-center gap-1.5 mb-0.5">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-gold"></i> Directive de Reequilibrage
+          </div>
+          <p id="rebalanceNoticeText" class="text-[#8E9097] text-[11px] leading-relaxed">Calcul en cours...</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 2: BUDGET & DEPENSES                       -->
+    <!-- ============================================== -->
+    <div id="tab-budget" class="space-y-4 tab-content hidden">
+      
+      <!-- Sélecteur de mois -->
+      <div class="surface-card rounded-2xl p-3 flex items-center justify-between">
+        <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center text-[#9DA0AB] touch-press">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <div class="text-center">
+          <span class="text-sm font-black text-[#F3F1EC] tracking-wide" id="currentMonthLabel">Aout 2026</span>
+          <span class="text-[10px] text-[#787B86] block" id="currentMonthDateRange">1 - 31 Aout</span>
+        </div>
+        <button onclick="changeMonth(1)" class="w-8 h-8 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center text-[#9DA0AB] touch-press">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Synthèse du mois -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="surface-card rounded-2xl p-3 text-center">
+          <span class="text-[10px] font-bold text-[#787B86] block uppercase tracking-wider">Entrees</span>
+          <span class="text-xs font-black text-positive mt-0.5 block num-mono privacy-blur" id="monthIncomeTotal">+0,00 &euro;</span>
+        </div>
+        <div class="surface-card rounded-2xl p-3 text-center">
+          <span class="text-[10px] font-bold text-[#787B86] block uppercase tracking-wider">Sorties</span>
+          <span class="text-xs font-black text-negative mt-0.5 block num-mono privacy-blur" id="monthExpenseTotal">-0,00 &euro;</span>
+        </div>
+        <div class="surface-card rounded-2xl p-3 text-center">
+          <span class="text-[10px] font-bold text-[#787B86] block uppercase tracking-wider">Solde</span>
+          <span class="text-xs font-black text-gold mt-0.5 block num-mono privacy-blur" id="monthBalanceTotal">+0,00 &euro;</span>
+        </div>
+      </div>
+
+      <!-- Budget Journalier -->
+      <div class="surface-card rounded-[22px] p-5">
+        <div class="flex justify-between items-start">
+          <div>
+            <span class="text-[10px] font-bold text-[#787B86] uppercase tracking-wider">Budget Restant / Jour</span>
+            <div class="text-3xl font-black text-gold mt-1 num-mono privacy-blur" id="dailySafeSpend">0,00 &euro;</div>
+            <div class="text-[11px] text-[#9DA0AB] mt-0.5 num-mono privacy-blur" id="monthlyLeftoverText">Surplus dispo : 0,00 &euro;</div>
+          </div>
+          <button onclick="openFastAddSheet()" class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-goldBright to-gold text-ink font-black text-xs shadow-lg shadow-gold/25 touch-press flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+          </button>
+        </div>
+
+        <!-- 1-Tap Presets -->
+        <div class="mt-4 pt-3 border-t border-white/6 space-y-2">
+          <span class="text-[10px] font-bold text-[#787B86] uppercase tracking-wider block">Saisie Express 1-Tap</span>
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            <button onclick="quickLogTransaction('Cafe Express', 3.50, 'Alimentation')" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/8 text-xs text-[#C8CAD2] font-semibold whitespace-nowrap touch-press hover:border-gold/40">
+              Cafe 3,50 &euro;
+            </button>
+            <button onclick="quickLogTransaction('Restaurant', 49.00, 'Alimentation')" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/8 text-xs text-[#C8CAD2] font-semibold whitespace-nowrap touch-press hover:border-gold/40">
+              Resto 49 &euro;
+            </button>
+            <button onclick="quickLogTransaction('Courses Alimentaires', 65.00, 'Alimentation')" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/8 text-xs text-[#C8CAD2] font-semibold whitespace-nowrap touch-press hover:border-gold/40">
+              Courses 65 &euro;
+            </button>
+            <button onclick="quickLogTransaction('Plein Carburant', 40.00, 'Transport')" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/8 text-xs text-[#C8CAD2] font-semibold whitespace-nowrap touch-press hover:border-gold/40">
+              Carburant 40 &euro;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Répartition Catégories -->
+      <div class="surface-card rounded-[22px] p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold text-[#C8CAD2] uppercase tracking-wider">Repartition par Categorie</h3>
+          <span id="budgetTotalSpentBadge" class="text-xs font-black text-negative num-mono privacy-blur">Total : 0,00 &euro;</span>
+        </div>
+
+        <div class="relative h-40 flex items-center justify-center">
+          <canvas id="expenseCategoryChart"></canvas>
+        </div>
+
+        <div id="categoryProgressContainer" class="space-y-3 pt-2 border-t border-white/6 text-xs"></div>
+      </div>
+
+      <!-- Historique Groupé par Jour -->
+      <div class="space-y-3">
+        <div class="flex justify-between items-center px-1">
+          <h3 class="text-xs font-bold text-[#787B86] uppercase tracking-wider">Historique des Operations</h3>
+          <span id="monthTxCountBadge" class="text-[11px] font-bold text-[#787B86] num-mono">0 operations</span>
+        </div>
+
+        <div id="groupedTransactionFeed" class="space-y-3"></div>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 3: PORTEFEUILLE D'ACTIFS                   -->
+    <!-- ============================================== -->
+    <div id="tab-holdings" class="space-y-4 tab-content hidden">
+      
+      <!-- Sélecteur Segments -->
+      <div class="flex bg-black/35 p-1 rounded-2xl border border-white/6">
+        <button id="segStocksBtn" onclick="toggleHoldingsSegment('stocks')" class="flex-1 py-2 text-xs font-bold rounded-xl bg-white/8 text-[#F3F1EC] transition touch-press">
+          Actions &amp; ETF (<span id="stocksCountBadge">0</span>)
+        </button>
+        <button id="segSavingsBtn" onclick="toggleHoldingsSegment('savings')" class="flex-1 py-2 text-xs font-bold rounded-xl text-[#787B86] transition touch-press">
+          Epargne Cash (<span id="savingsCountBadge">0</span>)
+        </button>
+        <button id="segDividendsBtn" onclick="toggleHoldingsSegment('dividends')" class="flex-1 py-2 text-xs font-bold rounded-xl text-[#787B86] transition touch-press">
+          Dividendes
+        </button>
+      </div>
+
+      <!-- Actions & ETF List -->
+      <div id="stocksHoldingsList" class="space-y-2.5"></div>
+      
+      <!-- Épargne List -->
+      <div id="savingsHoldingsList" class="space-y-2.5 hidden"></div>
+
+      <!-- Calendrier des Dividendes -->
+      <div id="dividendsHoldingsView" class="space-y-3 hidden">
+        <div class="surface-card rounded-[22px] p-5 space-y-3">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="text-[10px] font-bold text-steel uppercase tracking-wider">Dividendes Annuels Estimes</span>
+              <div class="text-2xl font-black text-gold mt-0.5 num-mono privacy-blur" id="valTotalAnnualDividends">0,00 &euro; / an</div>
+              <div class="text-[11px] text-[#9DA0AB] mt-0.5 num-mono privacy-blur" id="valMonthlyAvgDividend">Soit ~0,00 &euro; par mois</div>
+            </div>
+            <span class="text-xs font-black font-mono px-2.5 py-1 rounded-full bg-steel/14 text-[#B8C0EA] border border-steel/25" id="valPortfolioYieldOnCost">
+              YoC : 0,0%
+            </span>
+          </div>
+
+          <div class="pt-2 border-t border-white/6 space-y-2" id="dividendBreakdownList"></div>
+        </div>
+      </div>
+
+      <button onclick="openAddStockSheet()" class="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] flex items-center justify-center gap-2 touch-press">
+        <i data-lucide="plus-circle" class="w-4 h-4 text-gold"></i> Ajouter une Ligne d'Actions (&euro;)
+      </button>
+      <button onclick="openAddSavingsSheet()" class="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] flex items-center justify-center gap-2 touch-press">
+        <i data-lucide="plus-circle" class="w-4 h-4 text-steel"></i> Ajouter un Compte d'Epargne
+      </button>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 4: MOTEUR FIRE & PROJECTIONS               -->
+    <!-- ============================================== -->
+    <div id="tab-fire" class="space-y-4 tab-content hidden">
+      
+      <!-- HERO FIRE -->
+      <div class="surface-hero-fire rounded-[24px] p-5">
+        <div class="flex justify-between items-start relative">
+          <div>
+            <span class="text-[11px] font-bold text-[#B8C0EA] uppercase tracking-widest flex items-center gap-1.5">
+              Capital FIRE Cible (Regle des 4%)
+            </span>
+            <div class="text-3xl font-black tracking-tight text-[#F7F5F0] mt-1 num-mono privacy-blur" id="fireTargetNumber">0,00 &euro;</div>
+          </div>
+          <div class="text-right">
+            <span id="fireProgressPercentBadge" class="text-xs font-black font-mono px-2.5 py-1 rounded-full bg-gold/14 text-gold border border-gold/25">
+              0,0% FIRE
+            </span>
+            <div id="fireHorizonLabel" class="text-[10px] font-bold text-[#B8C0EA] mt-1 num-mono">~0,0 ans restants</div>
+          </div>
+        </div>
+
+        <!-- Jauge FIRE -->
+        <div class="mt-5 p-3.5 rounded-2xl bg-black/40 border border-steel/20 space-y-2 relative">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-[#C8CAD2] font-bold">Progression vers la Liberte</span>
+            <span class="text-gold font-extrabold text-[11px] num-mono privacy-blur" id="fireRemainingAmountText">Reste 0,00 &euro;</span>
+          </div>
+          <div class="w-full bg-white/6 h-2.5 rounded-full overflow-hidden border border-white/5">
+            <div id="fireProgressBar" class="bg-gradient-to-r from-steel to-gold h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 4 Variations FIRE -->
+        <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-steel/20 text-left text-xs relative">
+          <div class="bg-black/30 p-3 rounded-2xl border border-white/5">
+            <div class="text-[10px] text-[#787B86] uppercase font-semibold">LeanFIRE (75%)</div>
+            <div id="valLeanFire" class="text-sm font-black text-[#D9DBE0] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[10px] text-[#787B86] mt-0.5" id="subLeanFireHorizon">Couverture vitale</div>
+          </div>
+          
+          <div class="bg-gold/10 p-3 rounded-2xl border border-gold/35">
+            <div class="text-[10px] text-gold uppercase font-bold">Standard FIRE (100%)</div>
+            <div id="valStandardFire" class="text-sm font-black text-[#F1DFAB] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[10px] text-gold/80 mt-0.5" id="subStandardFireHorizon">Niveau actuel</div>
+          </div>
+
+          <div class="bg-black/30 p-3 rounded-2xl border border-white/5">
+            <div class="text-[10px] text-[#787B86] uppercase font-semibold">FatFIRE (140%)</div>
+            <div id="valFatFire" class="text-sm font-black text-[#D9DBE0] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[10px] text-[#787B86] mt-0.5" id="subFatFireHorizon">Train de vie luxe</div>
+          </div>
+
+          <div class="bg-black/30 p-3 rounded-2xl border border-white/5">
+            <div class="text-[10px] text-[#787B86] uppercase font-semibold">CoastFIRE (60 ans)</div>
+            <div id="valCoastFire" class="text-sm font-black text-[#D9DBE0] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[10px] text-[#787B86] mt-0.5" id="subCoastFireStatus">Croissance passive</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STRESS TEST MARCHE -->
+      <div class="surface-card rounded-[22px] p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-xl bg-negative/14 text-negative flex items-center justify-center font-bold text-xs">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-[#F3F1EC] uppercase tracking-wider">Stress Test Boursier</h3>
+              <p class="text-[10px] text-[#787B86]">Simulation de correction de marche</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold text-[#787B86]">Scenario de crise</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/5">
+            <div class="text-[10px] text-negative/90 font-bold">Correction -15%</div>
+            <div id="valStressCrash15" class="text-xs font-bold text-[#D9DBE0] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[9px] text-[#787B86] mt-0.5 num-mono" id="subStressCrash15">Horizon : +0,8 an</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/5">
+            <div class="text-[10px] text-negative font-bold">Krach -30%</div>
+            <div id="valStressCrash30" class="text-xs font-bold text-[#D9DBE0] mt-1 num-mono privacy-blur">0,00 &euro;</div>
+            <div class="text-[9px] text-[#787B86] mt-0.5 num-mono" id="subStressCrash30">Horizon : +1,9 an</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paramètres FIRE -->
+      <div class="surface-card rounded-[22px] p-5 space-y-4">
+        <h3 class="text-xs font-bold text-[#F3F1EC] uppercase tracking-wider flex items-center gap-2">
+          <i data-lucide="sliders" class="w-4 h-4 text-gold"></i> Parametres de Simulation FIRE
+        </h3>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-[#C8CAD2] font-medium">Depenses Mensuelles de Reference</span>
+            <span class="font-bold text-gold num-mono privacy-blur" id="labelFireExpenseVal">0,00 &euro; / mois</span>
+          </div>
+          <input type="range" id="sliderFireExpenses" min="500" max="8000" step="50" oninput="updateFireParameters()" class="w-full accent-gold h-2 bg-white/8 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[10px] text-[#60636C]">
+            <span>500 &euro;</span>
+            <button onclick="resetFireExpensesToReal()" class="text-gold hover:underline">Utiliser depenses reelles</button>
+            <span>8 000 &euro;</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-white/6">
+          <div class="flex justify-between text-xs">
+            <span class="text-[#C8CAD2] font-medium">Taux de Retrait Sur (SWR)</span>
+            <span class="font-bold text-steel num-mono" id="labelFireSwrVal">4,0% (x25)</span>
+          </div>
+          <input type="range" id="sliderFireSwr" min="3.0" max="5.0" step="0.1" value="4.0" oninput="updateFireParameters()" class="w-full accent-gold h-2 bg-white/8 rounded-lg cursor-pointer">
+        </div>
+
+        <div class="space-y-1.5 pt-2 border-t border-white/6">
+          <div class="flex justify-between text-xs">
+            <span class="text-[#C8CAD2] font-medium">Rendement Marche Reel (net d'inflation)</span>
+            <span class="font-bold text-steel num-mono" id="labelFireReturnVal">7,0% / an</span>
+          </div>
+          <input type="range" id="sliderFireReturn" min="4.0" max="10.0" step="0.5" value="7.0" oninput="updateFireParameters()" class="w-full accent-gold h-2 bg-white/8 rounded-lg cursor-pointer">
+        </div>
+      </div>
+
+      <!-- Graphique FIRE 20 Ans -->
+      <div class="surface-card rounded-[22px] p-5 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-xs font-bold text-[#C8CAD2] uppercase tracking-wider">Trajectoire Patrimoniale (20 Ans)</h3>
+          <span class="text-[10px] font-bold text-gold" id="fireChartCrossDate">Intersection : ...</span>
+        </div>
+        <div class="relative h-48 flex items-center justify-center">
+          <canvas id="fireProjectionChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Rente Perpétuelle -->
+      <div class="p-4 rounded-2xl bg-black/35 border border-gold/20 flex items-center justify-between text-xs">
+        <div>
+          <div class="text-[10px] text-[#787B86] uppercase font-semibold">Rente Immediate (4% annuel)</div>
+          <div class="text-base font-black text-gold mt-0.5 num-mono privacy-blur" id="valCurrentPassiveSafeAnnuity">0,00 &euro; / mois</div>
+          <div class="text-[10px] text-[#787B86] mt-0.5">Retrait theorique sans toucher au capital.</div>
+        </div>
+        <i data-lucide="shield-check" class="w-7 h-7 text-gold/70"></i>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- TAB 5: AI SUITE & MACRO                        -->
+    <!-- ============================================== -->
+    <div id="tab-agents" class="space-y-4 tab-content hidden">
+      
+      <!-- Diagnostic IA -->
+      <div class="surface-card rounded-[22px] p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-gold/12 border border-gold/25 text-gold flex items-center justify-center font-bold text-xs">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-black text-[#F3F1EC]">Analyste Strategique IA</h2>
+              <p class="text-[10px] text-[#787B86]">Raisonnement financier et analyse contextuelle</p>
+            </div>
+          </div>
+          <button onclick="runDeepAiAnalysis()" id="btnRunAiPrompt" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-goldBright to-gold text-ink font-bold text-xs shadow-lg shadow-gold/25 touch-press flex items-center gap-1.5">
+            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Lancer l'Audit
+          </button>
+        </div>
+
+        <div id="aiFullOutputCard" class="p-4 rounded-2xl bg-black/40 border border-white/6 text-xs space-y-3 leading-relaxed">
+          <div class="text-[#9DA0AB]" id="aiOutputText">
+            Touchez <strong class="text-gold">Lancer l'Audit</strong> pour executer l'analyse globale de votre budget et de vos investissements.
+          </div>
+        </div>
+
+        <button onclick="copyFullFinancialPrompt()" class="w-full py-2.5 rounded-xl bg-white/5 border border-white/10 text-[#C8CAD2] font-bold text-[11px] touch-press flex items-center justify-center gap-2">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier le Prompt Complet + Donnees pour Claude / GPT
+        </button>
+      </div>
+
+      <!-- Actualités Bourse -->
+      <div class="surface-card rounded-[22px] p-5 space-y-3">
+        <div class="flex items-center justify-between pb-1 border-b border-white/6">
+          <div class="flex items-center gap-2">
+            <i data-lucide="newspaper" class="w-4 h-4 text-steel"></i>
+            <h3 class="text-xs font-bold text-[#F3F1EC] uppercase tracking-wider">Actualites Bourse &amp; Catalyseurs</h3>
+          </div>
+          <span class="text-[10px] text-[#787B86] font-medium">Titres Detenus</span>
+        </div>
+
+        <div id="aiStockNewsFeed" class="space-y-3"></div>
+      </div>
+
+      <!-- Essaim de 4 Micro-Agents -->
+      <div class="surface-card rounded-[22px] p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-black text-[#F3F1EC] uppercase tracking-wider">Essaim de 4 Micro-Agents</h2>
+            <p class="text-[10px] text-[#787B86]">Audit continu des flux</p>
+          </div>
+          <button onclick="triggerSubAgents()" id="runAgentsBtn" class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-[#C8CAD2] font-bold text-[11px] flex items-center gap-1.5 touch-press">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Recalculer
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/6 text-xs">
+            <div class="flex justify-between text-[11px] font-bold text-negative/90 mb-1">
+              <span>1. Agent Fuites &amp; Abonnements</span>
+              <span class="text-[9px] text-[#60636C] font-mono">AGENT_01</span>
+            </div>
+            <p id="agentBudgetOutput" class="text-[#9DA0AB] text-[11px] leading-relaxed">Pret a auditer.</p>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/6 text-xs">
+            <div class="flex justify-between text-[11px] font-bold text-steel mb-1">
+              <span>2. Agent Momentum &amp; Beta</span>
+              <span class="text-[9px] text-[#60636C] font-mono">AGENT_02</span>
+            </div>
+            <p id="agentScoutText" class="text-[#9DA0AB] text-[11px] leading-relaxed">Pret a auditer.</p>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/6 text-xs">
+            <div class="flex justify-between text-[11px] font-bold text-gold mb-1">
+              <span>3. Moteur de Derive &amp; Reequilibrage</span>
+              <span class="text-[9px] text-[#60636C] font-mono">AGENT_03</span>
+            </div>
+            <p id="agentDriftText" class="text-[#9DA0AB] text-[11px] leading-relaxed">Pret a auditer.</p>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-black/30 border border-white/6 text-xs">
+            <div class="flex justify-between text-[11px] font-bold text-positive mb-1">
+              <span>4. Gardien de Securite Liquidites</span>
+              <span class="text-[9px] text-[#60636C] font-mono">AGENT_04</span>
+            </div>
+            <p id="agentCashText" class="text-[#9DA0AB] text-[11px] leading-relaxed">Pret a auditer.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- FLOATING DOCK BAR -->
+  <nav class="fixed bottom-3.5 left-4 right-4 z-30 surface-dock rounded-[26px] py-2 px-3 max-w-md mx-auto">
+    <div class="flex items-center justify-between">
+      <button onclick="switchTab('overview')" id="nav-overview" class="flex flex-col items-center gap-1 text-gold touch-press flex-1">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span class="text-[9px] font-bold">Vue Globale</span>
+      </button>
+
+      <button onclick="switchTab('budget')" id="nav-budget" class="flex flex-col items-center gap-1 text-[#787B86] touch-press flex-1">
+        <i data-lucide="wallet-cards" class="w-4 h-4"></i>
+        <span class="text-[9px] font-medium">Budget</span>
+      </button>
+
+      <!-- Bouton Plus Central -->
+      <button onclick="openFastAddSheet()" class="-mt-6 w-11 h-11 rounded-full bg-gradient-to-tr from-goldBright to-gold text-ink flex items-center justify-center shadow-lg shadow-gold/40 border-2 border-ink touch-press">
+        <i data-lucide="plus" class="w-5 h-5 font-black"></i>
+      </button>
+
+      <button onclick="switchTab('fire')" id="nav-fire" class="flex flex-col items-center gap-1 text-[#787B86] touch-press flex-1">
+        <i data-lucide="flame" class="w-4 h-4"></i>
+        <span class="text-[9px] font-medium">FIRE</span>
+      </button>
+
+      <button onclick="switchTab('holdings')" id="nav-holdings" class="flex flex-col items-center gap-1 text-[#787B86] touch-press flex-1">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span class="text-[9px] font-medium">Actifs</span>
+      </button>
+
+      <button onclick="switchTab('agents')" id="nav-agents" class="flex flex-col items-center gap-1 text-[#787B86] touch-press flex-1">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span class="text-[9px] font-medium">IA Suite</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- FAST ADD SHEET -->
+  <div id="fastAddSheet" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end">
+    <div class="w-full surface-sheet rounded-t-[28px] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-black text-[#F3F1EC]">Nouvelle Transaction</h3>
+          <label class="px-2 py-0.5 rounded-lg bg-steel/15 border border-steel/35 text-[#B8C0EA] font-bold text-[10px] flex items-center gap-1 cursor-pointer touch-press">
+            <i data-lucide="camera" class="w-3 h-3"></i> Scanner Recu
+            <input type="file" accept="image/*" capture="environment" onchange="scanReceiptWithAI(event)" class="hidden">
+          </label>
+        </div>
+        <button onclick="closeFastAddSheet()" class="text-[#787B86] touch-press p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="fastTypeExpenseBtn" onclick="setFastType('expense')" class="py-2.5 text-xs font-bold rounded-xl bg-negative/14 text-negative border border-negative/40">
+          - Depense
+        </button>
+        <button id="fastTypeIncomeBtn" onclick="setFastType('income')" class="py-2.5 text-xs font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">
+          + Revenu
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-[11px] text-[#787B86] block font-medium">Montant</label>
+        <input id="fastAmountInput" type="number" step="any" placeholder="0.00" class="w-full bg-black/35 border border-white/10 rounded-2xl px-4 py-3 text-2xl font-black text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        <div class="flex gap-2 pt-1">
+          <button onclick="addFastAmount(5)" class="flex-1 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] num-mono touch-press">+ 5 &euro;</button>
+          <button onclick="addFastAmount(10)" class="flex-1 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] num-mono touch-press">+ 10 &euro;</button>
+          <button onclick="addFastAmount(25)" class="flex-1 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] num-mono touch-press">+ 25 &euro;</button>
+          <button onclick="addFastAmount(50)" class="flex-1 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-[#C8CAD2] num-mono touch-press">+ 50 &euro;</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Titre / Note</label>
+        <input id="fastTitleInput" type="text" placeholder="ex: Courses, Uber, Netflix, Salaire..." class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+      </div>
+
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Date de l'operation</label>
+        <div class="grid grid-cols-3 gap-2 mb-2">
+          <button onclick="setDatePreset('today')" id="datePresetToday" class="py-1.5 rounded-xl bg-gold/14 text-gold border border-gold/35 text-xs font-bold touch-press">Aujourd'hui</button>
+          <button onclick="setDatePreset('yesterday')" id="datePresetYesterday" class="py-1.5 rounded-xl bg-white/5 text-[#787B86] border border-white/10 text-xs font-bold touch-press">Hier</button>
+          <button onclick="setDatePreset('custom')" id="datePresetCustom" class="py-1.5 rounded-xl bg-white/5 text-[#787B86] border border-white/10 text-xs font-bold touch-press">Autre</button>
+        </div>
+        <input id="fastDateInput" type="date" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-[#F3F1EC] focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+      </div>
+
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Categorie</label>
+        <div class="grid grid-cols-4 gap-2" id="fastCategoryPills">
+          <button onclick="selectFastCategory('Alimentation')" data-cat="Alimentation" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-[#D9A05B]/15 text-[#D9A05B] border border-[#D9A05B]/40">Repas</button>
+          <button onclick="selectFastCategory('Logement')" data-cat="Logement" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Logement</button>
+          <button onclick="selectFastCategory('Transport')" data-cat="Transport" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Transport</button>
+          <button onclick="selectFastCategory('Shopping')" data-cat="Shopping" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Shopping</button>
+          <button onclick="selectFastCategory('Loisirs')" data-cat="Loisirs" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Loisirs</button>
+          <button onclick="selectFastCategory('Abonnements')" data-cat="Abonnements" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Abonnements</button>
+          <button onclick="selectFastCategory('Sante')" data-cat="Sante" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Sante</button>
+          <button onclick="selectFastCategory('Revenus')" data-cat="Revenus" class="cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Salaire</button>
+        </div>
+      </div>
+
+      <button onclick="submitFastTransaction()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-goldBright to-gold text-ink font-black text-xs shadow-lg shadow-gold/25 touch-press">
+        Enregistrer l'operation
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT STOCK SHEET (Par ID) -->
+  <div id="stockSheet" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end">
+    <div class="w-full surface-sheet rounded-t-[28px] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <h3 class="text-sm font-black text-[#F3F1EC]" id="stockSheetTitle">Ajouter une Position</h3>
+        <button onclick="closeStockSheet()" class="text-[#787B86] touch-press p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input type="hidden" id="stockEditId" value="-1">
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Symbole (ex: CW8, MC, BNP)</label>
+        <input id="stockTickerInput" type="text" placeholder="CW8" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] uppercase focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Nombre de parts</label>
+          <input id="stockSharesInput" type="number" step="any" placeholder="10" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Prix d'achat moyen</label>
+          <input id="stockAvgPriceInput" type="number" step="any" placeholder="100.00" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Prix actuel</label>
+          <input id="stockCurrentPriceInput" type="number" step="any" placeholder="100.00" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Rendement dividende (%)</label>
+          <input id="stockDivYieldInput" type="number" step="any" placeholder="0" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="deleteStockFromSheet()" id="stockDeleteBtn" class="hidden flex-1 py-3 rounded-2xl bg-negative/14 border border-negative/40 text-negative font-bold text-xs touch-press">Supprimer</button>
+        <button onclick="submitStockSheet()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-goldBright to-gold text-ink font-black text-xs shadow-lg shadow-gold/25 touch-press">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT SAVINGS SHEET -->
+  <div id="savingsSheet" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end">
+    <div class="w-full surface-sheet rounded-t-[28px] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <h3 class="text-sm font-black text-[#F3F1EC]" id="savingsSheetTitle">Ajouter un Compte</h3>
+        <button onclick="closeSavingsSheet()" class="text-[#787B86] touch-press p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <input type="hidden" id="savingsEditId" value="-1">
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Nom du compte</label>
+        <input id="savingsNameInput" type="text" placeholder="Livret A" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Solde</label>
+          <input id="savingsBalanceInput" type="number" step="any" placeholder="1000" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+        <div>
+          <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Taux annuel (%)</label>
+          <input id="savingsApyInput" type="number" step="any" placeholder="3.0" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="deleteSavingsFromSheet()" id="savingsDeleteBtn" class="hidden flex-1 py-3 rounded-2xl bg-negative/14 border border-negative/40 text-negative font-bold text-xs touch-press">Supprimer</button>
+        <button onclick="submitSavingsSheet()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-goldBright to-gold text-ink font-black text-xs shadow-lg shadow-gold/25 touch-press">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT IA SHEET -->
+  <div id="importSheet" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end">
+    <div class="w-full surface-sheet rounded-t-[28px] p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <h3 class="text-sm font-black text-[#F3F1EC]">Import IA Structuré</h3>
+        <button onclick="closeImportSheet()" class="text-[#787B86] touch-press p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">Type de donnees a importer</label>
+        <div class="grid grid-cols-3 gap-2" id="importTypePills">
+          <button onclick="setImportType('transactions')" data-import-type="transactions" class="import-type-pill py-2 text-[10px] font-bold rounded-xl bg-gold/14 text-gold border border-gold/35">Transactions</button>
+          <button onclick="setImportType('stocks')" data-import-type="stocks" class="import-type-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Actions/ETF</button>
+          <button onclick="setImportType('savings')" data-import-type="savings" class="import-type-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10">Epargne</button>
+        </div>
+      </div>
+
+      <button onclick="copyImportPrompt()" class="w-full py-2.5 rounded-xl bg-white/5 border border-steel/35 text-[#B8C0EA] font-bold text-[11px] touch-press flex items-center justify-center gap-2">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i> 1. Copier le prompt pour l'IA
+      </button>
+      <p class="text-[10px] text-[#60636C] leading-relaxed px-1">
+        Collez ce prompt dans votre IA avec vos captures d'ecran. Elle vous renverra un JSON : collez-le ci-dessous.
+      </p>
+
+      <div>
+        <label class="text-[11px] text-[#787B86] block mb-1 font-medium">2. Coller le JSON genere par l'IA</label>
+        <textarea id="importJsonInput" rows="6" placeholder='[{"title":"Courses","amount":42.5,"category":"Alimentation","type":"expense","date":"2026-08-14"}]' class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-[#F3F1EC] font-mono focus:outline-none focus:border-steel focus:ring-1 focus:ring-steel/30"></textarea>
+      </div>
+
+      <button onclick="submitImportJson()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-goldBright to-gold text-ink font-black text-xs shadow-lg shadow-gold/25 touch-press">
+        3. Importer dans le terminal
+      </button>
+    </div>
+  </div>
+
+  <!-- CONFIGURATION & BACKUP DRAWER -->
+  <div id="configDrawer" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-end">
+    <div class="w-full surface-sheet rounded-t-[28px] p-6 space-y-5 max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-white/10">
+        <h3 class="text-sm font-black text-[#F3F1EC]">Parametres &amp; Sauvegardes iCloud</h3>
+        <button onclick="closeConfigDrawer()" class="text-[#787B86] touch-press p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        
+        <!-- SECTION ICLOUD -->
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/8 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gold flex items-center gap-1.5">
+              <i data-lucide="cloud" class="w-4 h-4"></i> Sauvegarde Fichiers / iCloud
+            </span>
+            <span class="text-[10px] text-[#787B86]">100% Prive</span>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadBackupJsonFile()" class="py-2.5 rounded-xl bg-gold text-ink font-black text-[11px] touch-press flex items-center justify-center gap-1.5 shadow-md">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter Fichier
+            </button>
+            <label class="py-2.5 rounded-xl bg-white/5 border border-white/10 text-[#C8CAD2] font-bold text-[11px] touch-press flex items-center justify-center gap-1.5 cursor-pointer text-center">
+              <i data-lucide="upload" class="w-3.5 h-3.5 text-gold"></i> Importer Fichier
+              <input type="file" id="backupFileInput" accept=".json" onchange="uploadBackupJsonFile(event)" class="hidden">
+            </label>
+          </div>
+          <p class="text-[10px] text-[#787B86] leading-relaxed">
+            Enregistre une copie de vos comptes dans votre dossier <strong>Fichiers / iCloud Drive</strong>.
+          </p>
+        </div>
+
+        <!-- IMPORT IA RAPIDE -->
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-steel/25 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#B8C0EA] flex items-center gap-1.5">
+              <i data-lucide="scan-line" class="w-4 h-4"></i> Import IA (Captures d'ecran)
+            </span>
+          </div>
+          <p class="text-[10px] text-[#787B86] leading-relaxed">
+            Montrez vos captures a une IA (Claude, ChatGPT...), copiez le prompt pour obtenir un JSON pret a coller.
+          </p>
+          <button onclick="openImportSheet()" class="w-full py-2.5 rounded-xl bg-steel/15 border border-steel/35 text-[#B8C0EA] font-black text-[11px] touch-press flex items-center justify-center gap-1.5">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Ouvrir l'Import IA
+          </button>
+        </div>
+
+        <!-- Clé API Gemini -->
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/8 space-y-1.5">
+          <span class="font-bold text-[#C8CAD2] flex items-center gap-1.5">
+            <i data-lucide="key" class="w-3.5 h-3.5"></i> Cle API Google Gemini (Optionnelle)
+          </span>
+          <input id="cfgGeminiKey" type="password" placeholder="Coller la cle API Gemini" class="w-full bg-black/45 border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F3F1EC] focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+          <p class="text-[10px] text-[#787B86]">Laissez vide pour utiliser le moteur quantitatif local integre.</p>
+        </div>
+
+        <div>
+          <label class="text-[#787B86] block mb-1 font-medium">Objectif Patrimoine</label>
+          <input id="cfgMilestoneGoal" type="number" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+
+        <div>
+          <label class="text-[#787B86] block mb-1 font-medium">Revenu Net Mensuel Fixe</label>
+          <input id="cfgMonthlyIncome" type="number" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] num-mono focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+
+        <div>
+          <label class="text-[#787B86] block mb-1 font-medium">Cle API Finnhub (Optionnelle)</label>
+          <input id="cfgApiKey" type="text" placeholder="Coller la cle gratuite finnhub.io" class="w-full bg-black/35 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-[#F3F1EC] focus:outline-none focus:border-gold focus:ring-1 focus:ring-gold/30">
+        </div>
+
+        <button onclick="saveAppConfig()" class="w-full py-3.5 rounded-2xl bg-gold text-ink font-black text-xs touch-press">
+          Enregistrer les Parametres
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    let milestoneGoal = parseFloat(localStorage.getItem('cfg_milestone') || '100000');
+    let monthlyIncome = parseFloat(localStorage.getItem('monthly_income') || '4500');
+    let targetStocksPercent = parseInt(localStorage.getItem('target_stocks_pct') || '70');
+    let finnhubKey = localStorage.getItem('finnhub_key') || '';
+    let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
+    let isPrivacyModeActive = localStorage.getItem('privacy_mode_active') === 'true';
+
+    let fireCustomExpenses = parseFloat(localStorage.getItem('fire_custom_expenses') || '0');
+    let fireSwrRate = parseFloat(localStorage.getItem('fire_swr_rate') || '4.0');
+    let fireRealReturn = parseFloat(localStorage.getItem('fire_real_return') || '7.0');
+
+    const currentRealDate = new Date();
+    let currentSelectedYear = currentRealDate.getFullYear();
+    let currentSelectedMonth = currentRealDate.getMonth();
+
+    const categoryConfig = {
+      'Alimentation': { icon: 'utensils', bg: 'bg-[#D9A05B]/15', text: 'text-[#D9A05B]', border: 'border-[#D9A05B]/35', colorHex: '#D9A05B' },
+      'Logement': { icon: 'home', bg: 'bg-[#6C8EC9]/15', text: 'text-[#6C8EC9]', border: 'border-[#6C8EC9]/35', colorHex: '#6C8EC9' },
+      'Transport': { icon: 'car', bg: 'bg-[#4FADA3]/15', text: 'text-[#4FADA3]', border: 'border-[#4FADA3]/35', colorHex: '#4FADA3' },
+      'Shopping': { icon: 'shopping-bag', bg: 'bg-[#C97FB0]/15', text: 'text-[#C97FB0]', border: 'border-[#C97FB0]/35', colorHex: '#C97FB0' },
+      'Loisirs': { icon: 'film', bg: 'bg-[#9884D6]/15', text: 'text-[#9884D6]', border: 'border-[#9884D6]/35', colorHex: '#9884D6' },
+      'Abonnements': { icon: 'smartphone', bg: 'bg-[#D67878]/15', text: 'text-[#D67878]', border: 'border-[#D67878]/35', colorHex: '#D67878' },
+      'Sante': { icon: 'activity', bg: 'bg-[#7FB88A]/15', text: 'text-[#7FB88A]', border: 'border-[#7FB88A]/35', colorHex: '#7FB88A' },
+      'Revenus': { icon: 'briefcase', bg: 'bg-gold/15', text: 'text-gold', border: 'border-gold/35', colorHex: '#C9A24B' },
+      'Autre': { icon: 'tag', bg: 'bg-white/8', text: 'text-[#8E9097]', border: 'border-white/15', colorHex: '#7A7D87' }
+    };
+
+    let transactions = JSON.parse(localStorage.getItem('my_transactions')) || [
+      { id: 1, title: 'Loyer et Charges', amount: 1350, category: 'Logement', type: 'expense', date: '2026-08-01' },
+      { id: 2, title: 'Courses Carrefour', amount: 84.50, category: 'Alimentation', type: 'expense', date: '2026-08-15' },
+      { id: 3, title: 'Repas Restaurant', amount: 49.00, category: 'Alimentation', type: 'expense', date: '2026-08-15' },
+      { id: 4, title: 'Abonnement Gym', amount: 39.99, category: 'Abonnements', type: 'expense', date: '2026-08-10' },
+      { id: 5, title: 'Plein Essence Total', amount: 65.00, category: 'Transport', type: 'expense', date: '2026-08-14' },
+      { id: 6, title: 'Cinema & Popcorn', amount: 24.50, category: 'Loisirs', type: 'expense', date: '2026-08-14' },
+      { id: 7, title: 'Pharmacie Sante', amount: 18.20, category: 'Sante', type: 'expense', date: '2026-08-08' },
+      { id: 8, title: 'Mission Freelance', amount: 450.00, category: 'Revenus', type: 'income', date: '2026-08-12' }
+    ];
+
+    // Actions avec ID unique robuste
+    let rawStocks = JSON.parse(localStorage.getItem('my_stocks')) || [
+      { id: 101, ticker: 'CW8', shares: 60, avgPrice: 485.00, currentPrice: 535.20, dayChangePct: 0.4, divYield: 1.20 },
+      { id: 102, ticker: 'MC', shares: 10, avgPrice: 690.00, currentPrice: 755.00, dayChangePct: 0.8, divYield: 1.85 },
+      { id: 103, ticker: 'BNP', shares: 140, avgPrice: 56.00, currentPrice: 67.40, dayChangePct: -0.3, divYield: 6.80 }
+    ];
+    let stocks = rawStocks.map((s, idx) => ({ ...s, id: s.id || (Date.now() + idx) }));
+
+    let savings = JSON.parse(localStorage.getItem('my_savings')) || [
+      { id: 1, name: 'Livret A Epargne Securite', apy: 3.00, balance: 18500 },
+      { id: 2, name: 'Compte Courant & Liquidites', apy: 0.50, balance: 4200 }
+    ];
+
+    let fastCurrentType = 'expense';
+    let fastCurrentCategory = 'Alimentation';
+    let currentHoldingsSegment = 'stocks';
+    let allocationChartInstance = null;
+    let expenseChartInstance = null;
+    let fireChartInstance = null;
+    let importCurrentType = 'transactions';
+    let lastHeroNetWorth = 0;
+
+    function animateHeroNetWorth(target) {
+      const el = document.getElementById('heroNetWorth');
+      const start = lastHeroNetWorth;
+      lastHeroNetWorth = target;
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion || Math.abs(target - start) < 0.01) {
+        el.textContent = formatMoney(target, 2);
+        return;
+      }
+      const duration = 500;
+      const startTime = performance.now();
+      function tick(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = formatMoney(start + (target - start) * eased, 2);
+        if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = formatMoney(target, 2);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function saveState() {
+      localStorage.setItem('cfg_milestone', milestoneGoal);
+      localStorage.setItem('monthly_income', monthlyIncome);
+      localStorage.setItem('target_stocks_pct', targetStocksPercent);
+      localStorage.setItem('finnhub_key', finnhubKey);
+      localStorage.setItem('gemini_api_key', geminiApiKey);
+      localStorage.setItem('fire_custom_expenses', fireCustomExpenses);
+      localStorage.setItem('fire_swr_rate', fireSwrRate);
+      localStorage.setItem('fire_real_return', fireRealReturn);
+      localStorage.setItem('privacy_mode_active', isPrivacyModeActive);
+      localStorage.setItem('my_stocks', JSON.stringify(stocks));
+      localStorage.setItem('my_savings', JSON.stringify(savings));
+      localStorage.setItem('my_transactions', JSON.stringify(transactions));
+    }
+
+    function formatMoney(amount, decimals = 0) {
+      try {
+        return new Intl.NumberFormat('fr-FR', {
+          style: 'currency',
+          currency: 'EUR',
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        }).format(amount);
+      } catch(e) {
+        return (amount || 0).toFixed(decimals) + ' EUR';
+      }
+    }
+
+    function showToast(message, type = 'default') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast-item' + (type === 'success' ? ' toast-success' : type === 'error' ? ' toast-error' : '');
+      el.textContent = message;
+      stack.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('toast-show'));
+      setTimeout(() => {
+        el.classList.remove('toast-show');
+        setTimeout(() => el.remove(), 250);
+      }, 2400);
+    }
+
+    function togglePrivacyMode() {
+      isPrivacyModeActive = !isPrivacyModeActive;
+      applyPrivacyModeUI();
+      saveState();
+    }
+
+    function applyPrivacyModeUI() {
+      const body = document.body;
+      const icon = document.getElementById('privacyIcon');
+      const btn = document.getElementById('privacyToggleBtn');
+
+      if (isPrivacyModeActive) {
+        body.classList.add('privacy-active');
+        icon.setAttribute('data-lucide', 'eye-off');
+        btn.className = 'w-8 h-8 rounded-full bg-gold/18 border border-gold/40 text-gold flex items-center justify-center touch-press';
+      } else {
+        body.classList.remove('privacy-active');
+        icon.setAttribute('data-lucide', 'eye');
+        btn.className = 'w-8 h-8 rounded-full surface-card flex items-center justify-center text-[#9DA0AB] touch-press';
+      }
+      lucide.createIcons();
+    }
+
+    async function scanReceiptWithAI(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (!geminiApiKey) {
+        showToast("Ajoutez d'abord votre cle API Gemini dans les Parametres.", 'error');
+        openConfigDrawer();
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64Data = reader.result.split(',')[1];
+        const fastBtn = document.getElementById('fastTypeExpenseBtn');
+        const originalText = fastBtn.innerHTML;
+        fastBtn.innerHTML = "Scan IA...";
+
+        try {
+          const prompt = "Analyse ce ticket de caisse. Extrais uniquement la transaction au format JSON strict : {\"title\": \"Nom commercant\", \"amount\": 42.50, \"category\": \"Alimentation|Transport|Logement|Shopping|Loisirs|Abonnements|Sante|Autre\", \"date\": \"YYYY-MM-DD\"}";
+
+          const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + geminiApiKey, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inline_data: { mime_type: file.type || "image/jpeg", data: base64Data } }
+                ]
+              }]
+            })
+          });
+
+          const data = await res.json();
+          const rawText = data.candidates[0].content.parts[0].text;
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (parsed.amount) document.getElementById('fastAmountInput').value = parsed.amount;
+            if (parsed.title) document.getElementById('fastTitleInput').value = parsed.title;
+            if (parsed.date) document.getElementById('fastDateInput').value = parsed.date;
+            if (parsed.category) selectFastCategory(parsed.category);
+            showToast("Ticket detecte : " + (parsed.title || 'Depense') + " (" + formatMoney(parsed.amount) + ")", 'success');
+          }
+        } catch (err) {
+          showToast("Impossible de lire l'image. Saisie manuelle requise.", 'error');
+        } finally {
+          fastBtn.innerHTML = originalText;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadBackupJsonFile() {
+      const data = {
+        version: "2026.8",
+        exportDate: new Date().toISOString(),
+        milestoneGoal,
+        monthlyIncome,
+        targetStocksPercent,
+        fireCustomExpenses,
+        fireSwrRate,
+        fireRealReturn,
+        stocks,
+        savings,
+        transactions
+      };
+
+      const jsonStr = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "wealth_os_backup_" + new Date().toISOString().split('T')[0] + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Sauvegarde exportee.", 'success');
+    }
+
+    function uploadBackupJsonFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.stocks && data.transactions) {
+            stocks = data.stocks.map((s, idx) => ({ ...s, id: s.id || (Date.now() + idx) }));
+            savings = data.savings || [];
+            transactions = data.transactions;
+            if (data.milestoneGoal) milestoneGoal = data.milestoneGoal;
+            if (data.monthlyIncome) monthlyIncome = data.monthlyIncome;
+            if (data.targetStocksPercent) targetStocksPercent = data.targetStocksPercent;
+            if (data.fireCustomExpenses) fireCustomExpenses = data.fireCustomExpenses;
+            if (data.fireSwrRate) fireSwrRate = data.fireSwrRate;
+            if (data.fireRealReturn) fireRealReturn = data.fireRealReturn;
+            
+            saveState();
+            renderApp();
+            closeConfigDrawer();
+            showToast("Restauration reussie.", 'success');
+          } else {
+            showToast("Fichier de sauvegarde invalide.", 'error');
+          }
+        } catch (err) {
+          showToast("Erreur lors de la lecture du fichier JSON.", 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function changeMonth(delta) {
+      currentSelectedMonth += delta;
+      if (currentSelectedMonth > 11) {
+        currentSelectedMonth = 0;
+        currentSelectedYear++;
+      } else if (currentSelectedMonth < 0) {
+        currentSelectedMonth = 11;
+        currentSelectedYear--;
+      }
+      renderApp();
+    }
+
+    function getSelectedMonthKey() {
+      const mm = String(currentSelectedMonth + 1).padStart(2, '0');
+      return currentSelectedYear + "-" + mm;
+    }
+
+    function getSelectedMonthName() {
+      const d = new Date(currentSelectedYear, currentSelectedMonth, 1);
+      const name = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      return name.charAt(0).toUpperCase() + name.slice(1);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      const activeTab = document.getElementById("tab-" + tabId);
+      activeTab.classList.remove('hidden');
+      activeTab.classList.remove('tab-enter');
+      void activeTab.offsetWidth;
+      activeTab.classList.add('tab-enter');
+
+      ['overview', 'budget', 'fire', 'holdings', 'agents'].forEach(t => {
+        const btn = document.getElementById("nav-" + t);
+        if (btn) {
+          if (t === tabId) {
+            btn.className = 'flex flex-col items-center gap-1 text-gold touch-press flex-1';
+            btn.querySelector('span').className = 'text-[9px] font-bold';
+          } else {
+            btn.className = 'flex flex-col items-center gap-1 text-[#787B86] touch-press flex-1';
+            btn.querySelector('span').className = 'text-[9px] font-medium';
+          }
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function toggleHoldingsSegment(seg) {
+      currentHoldingsSegment = seg;
+      const sections = {
+        'stocks': document.getElementById('stocksHoldingsList'),
+        'savings': document.getElementById('savingsHoldingsList'),
+        'dividends': document.getElementById('dividendsHoldingsView')
+      };
+
+      ['stocks', 'savings', 'dividends'].forEach(s => {
+        const btn = document.getElementById("seg" + s.charAt(0).toUpperCase() + s.slice(1) + "Btn");
+        if (s === seg) {
+          sections[s].classList.remove('hidden');
+          btn.className = 'flex-1 py-2 text-xs font-bold rounded-xl bg-white/8 text-[#F3F1EC] transition touch-press';
+        } else {
+          sections[s].classList.add('hidden');
+          btn.className = 'flex-1 py-2 text-xs font-bold rounded-xl text-[#787B86] transition touch-press';
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function openFastAddSheet() {
+      document.getElementById('fastAmountInput').value = '';
+      document.getElementById('fastTitleInput').value = '';
+      setFastType('expense');
+      selectFastCategory('Alimentation');
+      setDatePreset('today');
+      document.getElementById('fastAddSheet').classList.remove('hidden');
+      document.getElementById('fastAmountInput').focus();
+    }
+
+    function closeFastAddSheet() {
+      document.getElementById('fastAddSheet').classList.add('hidden');
+    }
+
+    function setFastType(type) {
+      fastCurrentType = type;
+      const expBtn = document.getElementById('fastTypeExpenseBtn');
+      const incBtn = document.getElementById('fastTypeIncomeBtn');
+      if (type === 'expense') {
+        expBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-negative/14 text-negative border border-negative/40';
+        incBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10';
+      } else {
+        incBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-positive/14 text-positive border border-positive/40';
+        expBtn.className = 'py-2.5 text-xs font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10';
+        selectFastCategory('Revenus');
+      }
+    }
+
+    function addFastAmount(amt) {
+      const input = document.getElementById('fastAmountInput');
+      const current = parseFloat(input.value) || 0;
+      input.value = (current + amt).toFixed(2);
+    }
+
+    function setDatePreset(preset) {
+      const dateInput = document.getElementById('fastDateInput');
+      const today = new Date();
+      
+      ['Today', 'Yesterday', 'Custom'].forEach(p => {
+        document.getElementById("datePreset" + p).className = 'py-1.5 rounded-xl bg-white/5 text-[#787B86] border border-white/10 text-xs font-bold touch-press';
+      });
+
+      if (preset === 'today') {
+        dateInput.value = today.toISOString().split('T')[0];
+        document.getElementById('datePresetToday').className = 'py-1.5 rounded-xl bg-gold/14 text-gold border border-gold/35 text-xs font-bold touch-press';
+      } else if (preset === 'yesterday') {
+        const y = new Date(today);
+        y.setDate(today.getDate() - 1);
+        dateInput.value = y.toISOString().split('T')[0];
+        document.getElementById('datePresetYesterday').className = 'py-1.5 rounded-xl bg-gold/14 text-gold border border-gold/35 text-xs font-bold touch-press';
+      } else {
+        document.getElementById('datePresetCustom').className = 'py-1.5 rounded-xl bg-gold/14 text-gold border border-gold/35 text-xs font-bold touch-press';
+      }
+    }
+
+    function selectFastCategory(cat) {
+      fastCurrentCategory = cat;
+      const pills = document.querySelectorAll('.cat-pill');
+      pills.forEach(p => {
+        const pCat = p.getAttribute('data-cat');
+        if (pCat === cat) {
+          const cfg = categoryConfig[cat] || categoryConfig['Autre'];
+          p.className = "cat-pill py-2 text-[10px] font-bold rounded-xl " + cfg.bg + " " + cfg.text + " " + cfg.border;
+        } else {
+          p.className = 'cat-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10';
+        }
+      });
+    }
+
+    function submitFastTransaction() {
+      const amount = parseFloat(document.getElementById('fastAmountInput').value);
+      let title = document.getElementById('fastTitleInput').value.trim();
+      let txDate = document.getElementById('fastDateInput').value;
+      if (!txDate) txDate = new Date().toISOString().split('T')[0];
+      if (!title) title = fastCurrentType === 'income' ? 'Revenu' : fastCurrentCategory;
+
+      if (amount > 0) {
+        transactions.unshift({
+          id: Date.now(),
+          title,
+          amount,
+          category: fastCurrentCategory,
+          type: fastCurrentType,
+          date: txDate
+        });
+        closeFastAddSheet();
+        saveState();
+        renderApp();
+        showToast("Operation enregistree.", 'success');
+      } else {
+        showToast("Entrez un montant valide.", 'error');
+      }
+    }
+
+    function quickLogTransaction(title, amount, category) {
+      const today = new Date().toISOString().split('T')[0];
+      transactions.unshift({
+        id: Date.now(),
+        title,
+        amount,
+        category,
+        type: 'expense',
+        date: today
+      });
+      saveState();
+      renderApp();
+      showToast(title + " ajoute (" + formatMoney(amount, 2) + ")", 'success');
+    }
+
+    function removeTransaction(id) {
+      const idx = transactions.findIndex(t => t.id === id);
+      if (idx !== -1) {
+        transactions.splice(idx, 1);
+        saveState();
+        renderApp();
+        showToast("Operation supprimee.");
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // GESTION DES ACTIONS (PAR ID UNIQUE)
+    // ---------------------------------------------------------------
+    function openAddStockSheet() {
+      document.getElementById('stockSheetTitle').textContent = "Ajouter une Position";
+      document.getElementById('stockEditId').value = -1;
+      document.getElementById('stockTickerInput').value = '';
+      document.getElementById('stockSharesInput').value = '';
+      document.getElementById('stockAvgPriceInput').value = '';
+      document.getElementById('stockCurrentPriceInput').value = '';
+      document.getElementById('stockDivYieldInput').value = '';
+      document.getElementById('stockDeleteBtn').classList.add('hidden');
+      document.getElementById('stockSheet').classList.remove('hidden');
+    }
+
+    function openEditStockSheet(id) {
+      const s = stocks.find(item => item.id === id);
+      if (!s) return;
+      document.getElementById('stockSheetTitle').textContent = "Modifier " + s.ticker;
+      document.getElementById('stockEditId').value = id;
+      document.getElementById('stockTickerInput').value = s.ticker;
+      document.getElementById('stockSharesInput').value = s.shares;
+      document.getElementById('stockAvgPriceInput').value = s.avgPrice;
+      document.getElementById('stockCurrentPriceInput').value = s.currentPrice;
+      document.getElementById('stockDivYieldInput').value = s.divYield || 0;
+      document.getElementById('stockDeleteBtn').classList.remove('hidden');
+      document.getElementById('stockSheet').classList.remove('hidden');
+    }
+
+    function closeStockSheet() {
+      document.getElementById('stockSheet').classList.add('hidden');
+    }
+
+    function submitStockSheet() {
+      const id = parseInt(document.getElementById('stockEditId').value);
+      const ticker = document.getElementById('stockTickerInput').value.trim().toUpperCase();
+      const shares = parseFloat(document.getElementById('stockSharesInput').value);
+      const avgPrice = parseFloat(document.getElementById('stockAvgPriceInput').value);
+      const currentPriceRaw = document.getElementById('stockCurrentPriceInput').value;
+      const currentPrice = currentPriceRaw ? parseFloat(currentPriceRaw) : avgPrice;
+      const divYield = parseFloat(document.getElementById('stockDivYieldInput').value) || 0;
+
+      if (!ticker || !(shares > 0) || !(avgPrice > 0)) {
+        showToast("Symbole, parts et prix d'achat sont requis.", 'error');
+        return;
+      }
+
+      if (id >= 0) {
+        const idx = stocks.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          stocks[idx] = { ...stocks[idx], ticker, shares, avgPrice, currentPrice, divYield };
+          showToast(ticker + " mis a jour.", 'success');
+        }
+      } else {
+        stocks.push({
+          id: Date.now(),
+          ticker,
+          shares,
+          avgPrice,
+          currentPrice,
+          dayChangePct: 0,
+          divYield
+        });
+        showToast(ticker + " ajoute au portefeuille.", 'success');
+      }
+
+      closeStockSheet();
+      saveState();
+      renderApp();
+    }
+
+    function deleteStockFromSheet() {
+      const id = parseInt(document.getElementById('stockEditId').value);
+      const idx = stocks.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        const t = stocks[idx].ticker;
+        stocks.splice(idx, 1);
+        closeStockSheet();
+        saveState();
+        renderApp();
+        showToast(t + " supprime.");
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // GESTION DE L'ÉPARGNE (PAR ID UNIQUE)
+    // ---------------------------------------------------------------
+    function openAddSavingsSheet() {
+      document.getElementById('savingsSheetTitle').textContent = "Ajouter un Compte";
+      document.getElementById('savingsEditId').value = -1;
+      document.getElementById('savingsNameInput').value = '';
+      document.getElementById('savingsBalanceInput').value = '';
+      document.getElementById('savingsApyInput').value = '';
+      document.getElementById('savingsDeleteBtn').classList.add('hidden');
+      document.getElementById('savingsSheet').classList.remove('hidden');
+    }
+
+    function openEditSavingsSheet(id) {
+      const sa = savings.find(s => s.id === id);
+      if (!sa) return;
+      document.getElementById('savingsSheetTitle').textContent = "Modifier " + sa.name;
+      document.getElementById('savingsEditId').value = id;
+      document.getElementById('savingsNameInput').value = sa.name;
+      document.getElementById('savingsBalanceInput').value = sa.balance;
+      document.getElementById('savingsApyInput').value = sa.apy;
+      document.getElementById('savingsDeleteBtn').classList.remove('hidden');
+      document.getElementById('savingsSheet').classList.remove('hidden');
+    }
+
+    function closeSavingsSheet() {
+      document.getElementById('savingsSheet').classList.add('hidden');
+    }
+
+    function submitSavingsSheet() {
+      const id = parseInt(document.getElementById('savingsEditId').value);
+      const name = document.getElementById('savingsNameInput').value.trim();
+      const balance = parseFloat(document.getElementById('savingsBalanceInput').value);
+      const apy = parseFloat(document.getElementById('savingsApyInput').value) || 0;
+
+      if (!name || !(balance >= 0)) {
+        showToast("Nom et solde sont requis.", 'error');
+        return;
+      }
+
+      if (id >= 0) {
+        const idx = savings.findIndex(s => s.id === id);
+        if (idx !== -1) savings[idx] = { id, name, balance, apy };
+        showToast(name + " mis a jour.", 'success');
+      } else {
+        savings.push({ id: Date.now(), name, balance, apy });
+        showToast(name + " ajoute.", 'success');
+      }
+
+      closeSavingsSheet();
+      saveState();
+      renderApp();
+    }
+
+    function deleteSavingsFromSheet() {
+      const id = parseInt(document.getElementById('savingsEditId').value);
+      const idx = savings.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        const n = savings[idx].name;
+        savings.splice(idx, 1);
+        closeSavingsSheet();
+        saveState();
+        renderApp();
+        showToast(n + " supprime.");
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // IMPORT IA
+    // ---------------------------------------------------------------
+    const importPromptTemplates = {
+      transactions: "Analyse ces captures d'ecran de mon compte bancaire. Extrais chaque operation visible et renvoie UNIQUEMENT un tableau JSON strict (aucun texte d'introduction, pas de markdown), avec ce format exact pour chaque element :\n" +
+        "{\"title\": \"Nom du commercant ou libelle\", \"amount\": 42.50, \"category\": \"Alimentation|Logement|Transport|Shopping|Loisirs|Abonnements|Sante|Revenus|Autre\", \"type\": \"expense\" ou \"income\", \"date\": \"YYYY-MM-DD\"}\n" +
+        "Ne garde que les operations individuelles.",
+      stocks: "Analyse ces captures d'ecran de mon compte-titres / courtier. Extrais chaque ligne d'action ou d'ETF et renvoie UNIQUEMENT un tableau JSON strict (aucun texte d'introduction, pas de markdown), avec ce format exact :\n" +
+        "{\"ticker\": \"CW8\", \"shares\": 10, \"avgPrice\": 100.0, \"currentPrice\": 105.0, \"divYield\": 1.5}\n" +
+        "avgPrice = PRU unitaire, currentPrice = cours actuel, divYield = dividende annuel en % (0 si inconnu).",
+      savings: "Analyse ces captures d'ecran de mes comptes epargne. Extrais chaque compte et renvoie UNIQUEMENT un tableau JSON strict (aucun texte d'introduction, pas de markdown), avec ce format :\n" +
+        "{\"name\": \"Nom du compte\", \"balance\": 5000.0, \"apy\": 3.0}\n" +
+        "apy = taux d'interet annuel en % (0 si inconnu)."
+    };
+
+    function openImportSheet() {
+      setImportType('transactions');
+      document.getElementById('importJsonInput').value = '';
+      document.getElementById('importSheet').classList.remove('hidden');
+    }
+
+    function closeImportSheet() {
+      document.getElementById('importSheet').classList.add('hidden');
+    }
+
+    function setImportType(type) {
+      importCurrentType = type;
+      document.querySelectorAll('.import-type-pill').forEach(p => {
+        if (p.getAttribute('data-import-type') === type) {
+          p.className = 'import-type-pill py-2 text-[10px] font-bold rounded-xl bg-gold/15 text-gold border border-gold/40';
+        } else {
+          p.className = 'import-type-pill py-2 text-[10px] font-bold rounded-xl bg-white/5 text-[#787B86] border border-white/10';
+        }
+      });
+    }
+
+    function copyImportPrompt() {
+      const text = importPromptTemplates[importCurrentType];
+      navigator.clipboard.writeText(text);
+      showToast("Prompt copie. Collez-le dans votre IA avec vos captures.", 'success');
+    }
+
+    function submitImportJson() {
+      const raw = document.getElementById('importJsonInput').value.trim();
+      if (!raw) {
+        showToast("Collez d'abord le JSON renvoye par l'IA.", 'error');
+        return;
+      }
+
+      let parsed;
+      try {
+        const cleaned = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+        parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed)) parsed = [parsed];
+      } catch (e) {
+        showToast("JSON invalide. Verifiez le format colle.", 'error');
+        return;
+      }
+
+      let addedCount = 0;
+
+      if (importCurrentType === 'transactions') {
+        parsed.forEach(item => {
+          if (!item.amount || !item.title) return;
+          const cat = categoryConfig[item.category] ? item.category : 'Autre';
+          transactions.unshift({
+            id: Date.now() + addedCount,
+            title: String(item.title),
+            amount: Math.abs(parseFloat(item.amount)) || 0,
+            category: cat,
+            type: item.type === 'income' ? 'income' : 'expense',
+            date: item.date && /^\d{4}-\d{2}-\d{2}$/.test(item.date) ? item.date : new Date().toISOString().split('T')[0]
+          });
+          addedCount++;
+        });
+      } else if (importCurrentType === 'stocks') {
+        parsed.forEach(item => {
+          if (!item.ticker || !item.shares || !item.avgPrice) return;
+          stocks.push({
+            id: Date.now() + addedCount,
+            ticker: String(item.ticker).toUpperCase(),
+            shares: parseFloat(item.shares),
+            avgPrice: parseFloat(item.avgPrice),
+            currentPrice: item.currentPrice ? parseFloat(item.currentPrice) : parseFloat(item.avgPrice),
+            dayChangePct: 0,
+            divYield: parseFloat(item.divYield) || 0
+          });
+          addedCount++;
+        });
+      } else if (importCurrentType === 'savings') {
+        parsed.forEach(item => {
+          if (!item.name || item.balance === undefined) return;
+          savings.push({
+            id: Date.now() + addedCount,
+            name: String(item.name),
+            balance: parseFloat(item.balance) || 0,
+            apy: parseFloat(item.apy) || 0
+          });
+          addedCount++;
+        });
+      }
+
+      if (addedCount === 0) {
+        showToast("Aucun element valide trouve dans le JSON.", 'error');
+        return;
+      }
+
+      saveState();
+      renderApp();
+      closeImportSheet();
+      closeConfigDrawer();
+      showToast(addedCount + " element(s) importe(s) avec succes.", 'success');
+    }
+
+    function openConfigDrawer() {
+      document.getElementById('cfgMilestoneGoal').value = milestoneGoal;
+      document.getElementById('cfgMonthlyIncome').value = monthlyIncome;
+      document.getElementById('cfgApiKey').value = finnhubKey;
+      document.getElementById('cfgGeminiKey').value = geminiApiKey;
+      document.getElementById('configDrawer').classList.remove('hidden');
+    }
+
+    function closeConfigDrawer() {
+      document.getElementById('configDrawer').classList.add('hidden');
+    }
+
+    function saveAppConfig() {
+      milestoneGoal = parseFloat(document.getElementById('cfgMilestoneGoal').value) || milestoneGoal;
+      monthlyIncome = parseFloat(document.getElementById('cfgMonthlyIncome').value) || monthlyIncome;
+      finnhubKey = document.getElementById('cfgApiKey').value.trim();
+      geminiApiKey = document.getElementById('cfgGeminiKey').value.trim();
+      saveState();
+      renderApp();
+      closeConfigDrawer();
+      showToast("Parametres enregistres.", 'success');
+    }
+
+    function handleTargetChange(value) {
+      targetStocksPercent = parseInt(value);
+      document.getElementById('sliderStockVal').textContent = targetStocksPercent + "%";
+      document.getElementById('sliderSavingsVal').textContent = (100 - targetStocksPercent) + "%";
+      saveState();
+      renderApp();
+    }
+
+    function calculateFinancialHealthScore(savingsRate, runwayMonths, totalStocks, totalNetWorth) {
+      let score = 50;
+      if (savingsRate >= 40) score += 25;
+      else if (savingsRate >= 25) score += 18;
+      else if (savingsRate >= 15) score += 10;
+      else score -= 10;
+
+      if (runwayMonths >= 6) score += 15;
+      else if (runwayMonths >= 3) score += 10;
+      else score -= 10;
+
+      const stockPct = totalNetWorth > 0 ? (totalStocks / totalNetWorth) * 100 : 0;
+      if (stockPct >= 50 && stockPct <= 85) score += 10;
+      else score += 5;
+
+      return Math.min(99, Math.max(25, Math.round(score)));
+    }
+
+    // ---------------------------------------------------------------
+    // ROUTAGE DCA AVEC GESTION COMPLÈTE DU PORTEFEUILLE VIDE
+    // ---------------------------------------------------------------
+    function renderSmartDcaOptimizer(monthlySurplus, totalStocks, totalSavings, totalNetWorth) {
+      const container = document.getElementById('dcaRecommendationList');
+      document.getElementById('dcaSurplusBadge').textContent = "+" + formatMoney(monthlySurplus) + " dispo";
+
+      if (monthlySurplus <= 0) {
+        container.innerHTML = "<div class=\"text-[#60636C] text-center py-2\">Aucun surplus ce mois-ci pour le reequilibrage.</div>";
+        return;
+      }
+
+      const targetStockAmount = (totalNetWorth + monthlySurplus) * (targetStocksPercent / 100);
+      const stockDeficit = targetStockAmount - totalStocks;
+
+      let stockAllocation = 0;
+      let cashAllocation = 0;
+
+      if (stockDeficit > 0) {
+        stockAllocation = Math.min(monthlySurplus, stockDeficit);
+        cashAllocation = monthlySurplus - stockAllocation;
+      } else {
+        cashAllocation = monthlySurplus;
+      }
+
+      // Fallbacks fiables
+      const stockA = stocks.find(s => s.ticker === 'CW8') || stocks[0] || { ticker: 'CW8 (MSCI World)', currentPrice: 535 };
+      const stockB = stocks.find(s => s.ticker === 'BNP') || (stocks.length > 1 ? stocks[1] : { ticker: 'BNP (Dividendes)', currentPrice: 67 });
+
+      const budgetA = stockAllocation * 0.70;
+      const budgetB = stockAllocation * 0.30;
+
+      const sharesA = Math.max(1, Math.round(budgetA / (stockA.currentPrice || 535)));
+      const sharesB = Math.max(1, Math.round(budgetB / (stockB.currentPrice || 67)));
+
+      let ordersHtml = "";
+      if (stockAllocation > 0) {
+        ordersHtml = "<div class=\"grid grid-cols-2 gap-2 text-[10px] pl-1 text-[#9DA0AB]\">" +
+          "<div class=\"bg-black/35 p-2 rounded-xl border border-white/6 flex items-center justify-between\">" +
+            "<div><span class=\"font-mono text-[#F3F1EC] font-black\">" + stockA.ticker + "</span><div class=\"text-[#787B86] text-[9px] mt-0.5\">Ordre suggere : ~" + sharesA + " part(s)</div></div>" +
+            "<span class=\"text-gold font-bold num-mono privacy-blur\">+" + formatMoney(budgetA) + "</span>" +
+          "</div>" +
+          "<div class=\"bg-black/35 p-2 rounded-xl border border-white/6 flex items-center justify-between\">" +
+            "<div><span class=\"font-mono text-[#F3F1EC] font-black\">" + stockB.ticker + "</span><div class=\"text-[#787B86] text-[9px] mt-0.5\">Ordre suggere : ~" + sharesB + " titre(s)</div></div>" +
+            "<span class=\"text-gold font-bold num-mono privacy-blur\">+" + formatMoney(budgetB) + "</span>" +
+          "</div>" +
+        "</div>";
+      }
+
+      container.innerHTML = "<div class=\"p-3 rounded-2xl bg-black/30 border border-white/6 space-y-2\">" +
+        "<div class=\"flex justify-between items-center text-[#9DA0AB] font-medium\">" +
+          "<span>Vers Actions &amp; ETF (" + targetStocksPercent + "% Cible) :</span>" +
+          "<span class=\"font-bold text-gold num-mono privacy-blur\">+" + formatMoney(stockAllocation) + "</span>" +
+        "</div>" +
+        ordersHtml +
+        "<div class=\"flex justify-between items-center text-[#9DA0AB] font-medium pt-1 border-t border-white/6\">" +
+          "<span>Vers Livrets &amp; Epargne Cash :</span>" +
+          "<span class=\"font-bold text-steel num-mono privacy-blur\">+" + formatMoney(cashAllocation) + "</span>" +
+        "</div>" +
+      "</div>";
+    }
+
+    function renderDividendsView(totalStocks) {
+      let annualDividends = 0;
+      let totalStockCost = 0;
+
+      let listHtml = "";
+      stocks.forEach(s => {
+        const value = s.shares * s.currentPrice;
+        const cost = s.shares * s.avgPrice;
+        totalStockCost += cost;
+
+        const yieldPct = s.divYield || 0;
+        const annualStockDiv = value * (yieldPct / 100);
+        annualDividends += annualStockDiv;
+
+        const yoc = cost > 0 ? (annualStockDiv / cost) * 100 : 0;
+
+        listHtml += "<div class=\"p-3 rounded-2xl bg-black/30 border border-white/6 flex items-center justify-between\">" +
+          "<div>" +
+            "<div class=\"flex items-center gap-2\">" +
+              "<span class=\"font-black text-[#F3F1EC] text-xs\">" + s.ticker + "</span>" +
+              "<span class=\"text-[9px] px-1.5 py-0.2 rounded bg-steel/15 text-[#B8C0EA] font-bold border border-steel/25 num-mono\">" + yieldPct.toFixed(2) + "% brut</span>" +
+            "</div>" +
+            "<div class=\"text-[10px] text-[#787B86] mt-0.5\">" +
+              "Yield on Cost : <span class=\"font-bold text-steel num-mono\">" + yoc.toFixed(2) + "%</span>" +
+            "</div>" +
+          "</div>" +
+          "<div class=\"text-right\">" +
+            "<div class=\"font-bold text-xs text-gold num-mono privacy-blur\">+" + formatMoney(annualStockDiv) + " / an</div>" +
+            "<div class=\"text-[10px] text-[#787B86] num-mono privacy-blur\">~" + formatMoney(annualStockDiv / 4) + " / trim.</div>" +
+          "</div>" +
+        "</div>";
+      });
+
+      const totalYoc = totalStockCost > 0 ? (annualDividends / totalStockCost) * 100 : 0;
+
+      document.getElementById('valTotalAnnualDividends').textContent = formatMoney(annualDividends) + " / an";
+      document.getElementById('valMonthlyAvgDividend').textContent = "Soit ~" + formatMoney(annualDividends / 12) + " / mois";
+      document.getElementById('valPortfolioYieldOnCost').textContent = "YoC Portefeuille : " + totalYoc.toFixed(2) + "%";
+      document.getElementById('dividendBreakdownList').innerHTML = listHtml || "<div class=\"text-[#60636C] text-center py-2\">Aucune position avec dividende.</div>";
+    }
+
+    // ---------------------------------------------------------------
+    // RENDU DES LISTES & CARTES
+    // ---------------------------------------------------------------
+    function renderStocksList(totalNetWorth) {
+      const container = document.getElementById('stocksHoldingsList');
+      if (stocks.length === 0) {
+        container.innerHTML = "<div class=\"surface-card rounded-2xl p-6 text-center text-[#60636C] text-xs\">Aucune position. Ajoutez votre premiere ligne d'actions.</div>";
+        return;
+      }
+
+      let html = "";
+      stocks.forEach((s) => {
+        const value = s.shares * s.currentPrice;
+        const cost = s.shares * s.avgPrice;
+        const pl = value - cost;
+        const plPct = cost > 0 ? (pl / cost) * 100 : 0;
+        const weight = totalNetWorth > 0 ? (value / totalNetWorth) * 100 : 0;
+        const isUp = (s.dayChangePct || 0) >= 0;
+
+        html += "<div class=\"surface-card rounded-2xl p-4 touch-press\" onclick=\"openEditStockSheet(" + s.id + ")\">" +
+          "<div class=\"flex justify-between items-start\">" +
+            "<div>" +
+              "<div class=\"flex items-center gap-2\">" +
+                "<span class=\"font-black text-white text-sm\">" + s.ticker + "</span>" +
+                "<span class=\"text-[9px] font-bold px-1.5 py-0.5 rounded-full " + (isUp ? "bg-positive/15 text-positive" : "bg-negative/15 text-negative") + "\">" + (isUp ? "+" : "") + (s.dayChangePct || 0).toFixed(2) + "%</span>" +
+              "</div>" +
+              "<div class=\"text-[10px] text-[#787B86] mt-0.5 num-mono\">" + s.shares + " parts &middot; PRU " + formatMoney(s.avgPrice, 2) + "</div>" +
+              "<div class=\"text-[10px] text-[#60636C] mt-0.5\">Poids : " + weight.toFixed(1) + "% du patrimoine</div>" +
+            "</div>" +
+            "<div class=\"text-right\">" +
+              "<div class=\"font-black text-white text-sm num-mono privacy-blur\">" + formatMoney(value) + "</div>" +
+              "<div class=\"text-[10px] font-bold mt-0.5 num-mono privacy-blur " + (pl >= 0 ? "text-positive" : "text-negative") + "\">" + (pl >= 0 ? "+" : "") + formatMoney(pl) + " (" + plPct.toFixed(1) + "%)</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>";
+      });
+      container.innerHTML = html;
+    }
+
+    function renderSavingsList() {
+      const container = document.getElementById('savingsHoldingsList');
+      if (savings.length === 0) {
+        container.innerHTML = "<div class=\"surface-card rounded-2xl p-6 text-center text-[#60636C] text-xs\">Aucun compte d'epargne enregistre.</div>";
+        return;
+      }
+
+      let html = "";
+      savings.forEach(sa => {
+        const annualInterest = sa.balance * (sa.apy / 100);
+        html += "<div class=\"surface-card rounded-2xl p-4 touch-press\" onclick=\"openEditSavingsSheet(" + sa.id + ")\">" +
+          "<div class=\"flex justify-between items-start\">" +
+            "<div>" +
+              "<div class=\"font-bold text-white text-xs\">" + sa.name + "</div>" +
+              "<div class=\"text-[10px] text-steel font-bold mt-0.5 num-mono\">Taux : " + sa.apy.toFixed(2) + "% / an</div>" +
+            "</div>" +
+            "<div class=\"text-right\">" +
+              "<div class=\"font-black text-white text-sm num-mono privacy-blur\">" + formatMoney(sa.balance) + "</div>" +
+              "<div class=\"text-[10px] font-bold text-gold mt-0.5 num-mono privacy-blur\">+" + formatMoney(annualInterest) + "/an</div>" +
+            "</div>" +
+          "</div>" +
+        "</div>";
+      });
+      container.innerHTML = html;
+    }
+
+    function renderGroupedTransactionFeed(monthTransactions) {
+      const container = document.getElementById('groupedTransactionFeed');
+      if (monthTransactions.length === 0) {
+        container.innerHTML = "<div class=\"surface-card rounded-2xl p-6 text-center text-[#60636C] text-xs\">Aucune operation ce mois-ci.</div>";
+        return;
+      }
+
+      const sorted = [...monthTransactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+      const groups = {};
+      sorted.forEach(t => {
+        if (!groups[t.date]) groups[t.date] = [];
+        groups[t.date].push(t);
+      });
+
+      let html = "";
+      Object.keys(groups).sort().reverse().forEach(dateStr => {
+        const dayTx = groups[dateStr];
+        const dayTotal = dayTx.reduce((sum, t) => sum + (t.type === 'expense' ? -t.amount : t.amount), 0);
+
+        html += "<div class=\"space-y-1.5\">" +
+          "<div class=\"flex justify-between items-center px-1\">" +
+            "<span class=\"text-[10px] font-bold text-[#787B86] uppercase tracking-wider\">" + formatFriendlyDateHeader(dateStr) + "</span>" +
+            "<span class=\"text-[10px] font-bold num-mono privacy-blur " + (dayTotal >= 0 ? "text-positive" : "text-[#787B86]") + "\">" + (dayTotal >= 0 ? "+" : "") + formatMoney(dayTotal, 2) + "</span>" +
+          "</div>" +
+          "<div class=\"surface-card rounded-2xl divide-y divide-white/5 overflow-hidden\">";
+
+        dayTx.forEach(t => {
+          const cfg = categoryConfig[t.category] || categoryConfig['Autre'];
+          html += "<div class=\"flex items-center justify-between p-3\">" +
+            "<div class=\"flex items-center gap-2.5\">" +
+              "<div class=\"w-8 h-8 rounded-xl " + cfg.bg + " " + cfg.text + " flex items-center justify-center\"><i data-lucide=\"" + cfg.icon + "\" class=\"w-3.5 h-3.5\"></i></div>" +
+              "<div>" +
+                "<div class=\"text-xs font-bold text-white\">" + t.title + "</div>" +
+                "<div class=\"text-[10px] text-[#787B86]\">" + t.category + "</div>" +
+              "</div>" +
+            "</div>" +
+            "<div class=\"flex items-center gap-2\">" +
+              "<span class=\"text-xs font-bold num-mono privacy-blur " + (t.type === 'expense' ? "text-negative" : "text-positive") + "\">" + (t.type === 'expense' ? "-" : "+") + formatMoney(t.amount, 2) + "</span>" +
+              "<button onclick=\"removeTransaction(" + t.id + ")\" class=\"text-[#4F525B] touch-press p-1\"><i data-lucide=\"trash-2\" class=\"w-3.5 h-3.5\"></i></button>" +
+            "</div>" +
+          "</div>";
+        });
+
+        html += "</div></div>";
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderCategoryProgressBars(monthTransactions, monthExpenses) {
+      const container = document.getElementById('categoryProgressContainer');
+      const totals = {};
+      monthTransactions.filter(t => t.type === 'expense').forEach(t => {
+        totals[t.category] = (totals[t.category] || 0) + t.amount;
+      });
+
+      const sortedCats = Object.keys(totals).sort((a, b) => totals[b] - totals[a]);
+      if (sortedCats.length === 0) {
+        container.innerHTML = "<div class=\"text-[#60636C] text-center py-2\">Aucune depense ce mois-ci.</div>";
+        return;
+      }
+
+      let html = "";
+      sortedCats.forEach(cat => {
+        const cfg = categoryConfig[cat] || categoryConfig['Autre'];
+        const pct = monthExpenses > 0 ? (totals[cat] / monthExpenses) * 100 : 0;
+        html += "<div class=\"space-y-1\">" +
+          "<div class=\"flex justify-between items-center\">" +
+            "<span class=\"text-[#C8CAD2] font-semibold flex items-center gap-1.5\"><i data-lucide=\"" + cfg.icon + "\" class=\"w-3 h-3 " + cfg.text + "\"></i>" + cat + "</span>" +
+            "<span class=\"font-bold text-[#F3F1EC] num-mono privacy-blur\">" + formatMoney(totals[cat]) + "</span>" +
+          "</div>" +
+          "<div class=\"w-full bg-white/8 h-1.5 rounded-full overflow-hidden\"><div class=\"h-full rounded-full\" style=\"width:" + pct + "%; background-color:" + cfg.colorHex + "\"></div></div>" +
+        "</div>";
+      });
+      container.innerHTML = html;
+    }
+
+    function renderRebalanceNotice(totalStocks, totalSavings, totalNetWorth) {
+      const box = document.getElementById('rebalanceNoticeText');
+      const label = document.getElementById('allocationRatioLabel');
+      const currentStockPct = totalNetWorth > 0 ? (totalStocks / totalNetWorth) * 100 : 0;
+      const drift = currentStockPct - targetStocksPercent;
+
+      label.textContent = Math.round(currentStockPct) + "% Actions / " + Math.round(100 - currentStockPct) + "% Cash";
+
+      if (Math.abs(drift) < 3) {
+        box.textContent = "Votre allocation (" + currentStockPct.toFixed(1) + "% actions) est parfaitement alignee sur votre cible (" + targetStocksPercent + "%). Aucune action requise.";
+      } else if (drift > 0) {
+        const excess = (totalStocks - (totalNetWorth * targetStocksPercent / 100));
+        box.textContent = "Vous etes sureponderes en actions de " + drift.toFixed(1) + " pts (" + formatMoney(Math.abs(excess)) + "). Orientez vos prochains flux vers l'epargne cash.";
+      } else {
+        box.textContent = "Vous etes sous-ponderes en actions de " + Math.abs(drift).toFixed(1) + " pts. Priorisez vos prochains achats sur vos lignes d'ETF.";
+      }
+    }
+
+    function renderChart(totalStocks, totalSavings) {
+      const ctx = document.getElementById('mobileAllocationChart').getContext('2d');
+      const data = [totalStocks, totalSavings];
+
+      if (allocationChartInstance) {
+        allocationChartInstance.data.datasets[0].data = data;
+        allocationChartInstance.update();
+        return;
+      }
+
+      allocationChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Actions & ETF', 'Epargne & Cash'],
+          datasets: [{
+            data: data,
+            backgroundColor: ['#C9A24B', '#6E7BAE'],
+            borderColor: '#07080B',
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#9DA0AB', boxWidth: 8, font: { size: 10, family: "'Inter', sans-serif" }, padding: 12 } }
+          }
+        }
+      });
+    }
+
+    function renderExpenseCategoryChart(monthTransactions) {
+      const ctx = document.getElementById('expenseCategoryChart').getContext('2d');
+      const totals = {};
+      monthTransactions.filter(t => t.type === 'expense').forEach(t => {
+        totals[t.category] = (totals[t.category] || 0) + t.amount;
+      });
+
+      const labels = Object.keys(totals);
+      const values = labels.map(l => totals[l]);
+      const colors = labels.map(l => (categoryConfig[l] || categoryConfig['Autre']).colorHex);
+
+      if (expenseChartInstance) {
+        expenseChartInstance.data.labels = labels;
+        expenseChartInstance.data.datasets[0].data = values;
+        expenseChartInstance.data.datasets[0].backgroundColor = colors;
+        expenseChartInstance.update();
+        return;
+      }
+
+      expenseChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{ data: values, backgroundColor: colors, borderColor: '#07080B', borderWidth: 3, hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#9DA0AB', boxWidth: 8, font: { size: 9, family: "'Inter', sans-serif" }, padding: 10 } }
+          }
+        }
+      });
+    }
+
+    function updateFireParameters() {
+      fireCustomExpenses = parseFloat(document.getElementById('sliderFireExpenses').value) || 0;
+      fireSwrRate = parseFloat(document.getElementById('sliderFireSwr').value) || 4.0;
+      fireRealReturn = parseFloat(document.getElementById('sliderFireReturn').value) || 7.0;
+
+      document.getElementById('labelFireExpenseVal').textContent = formatMoney(fireCustomExpenses) + " / mois";
+      document.getElementById('labelFireSwrVal').textContent = fireSwrRate.toFixed(1) + "% (x" + (100/fireSwrRate).toFixed(1) + ")";
+      document.getElementById('labelFireReturnVal').textContent = fireRealReturn.toFixed(1) + "% / an";
+
+      saveState();
+      renderApp();
+    }
+
+    function resetFireExpensesToReal() {
+      const monthKey = getSelectedMonthKey();
+      const monthTxList = transactions.filter(t => t.date && t.date.startsWith(monthKey));
+      const realMonthlyExpenses = monthTxList.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0) || 1600;
+      
+      document.getElementById('sliderFireExpenses').value = realMonthlyExpenses;
+      updateFireParameters();
+    }
+
+    function calculateYearsToFire(currentNW, annualSavings, annualReturnRate, targetFire) {
+      if (currentNW >= targetFire) return 0;
+      const r = annualReturnRate / 100;
+      const pmt = annualSavings;
+      
+      if (pmt <= 0 && (currentNW * r) <= 0) return 99;
+      
+      const num = (targetFire * r + pmt);
+      const den = (currentNW * r + pmt);
+      if (den <= 0 || num <= 0) return 99;
+      
+      const years = Math.log(num / den) / Math.log(1 + r);
+      return Math.max(0, years);
+    }
+
+    function renderFireEngine(totalNetWorth, monthExpenses, monthlySurplus, totalStocks, totalSavings) {
+      const baselineExpenses = (fireCustomExpenses > 0) ? fireCustomExpenses : (monthExpenses > 0 ? monthExpenses : 1600);
+      const annualExpenses = baselineExpenses * 12;
+      const swrFraction = (fireSwrRate / 100);
+
+      const standardFireTarget = annualExpenses / swrFraction;
+      const leanFireTarget = standardFireTarget * 0.75;
+      const fatFireTarget = standardFireTarget * 1.40;
+
+      const coastYears = 25;
+      const coastFireTarget = standardFireTarget / Math.pow(1 + (fireRealReturn / 100), coastYears);
+
+      const annualSavings = Math.max(0, monthlySurplus * 12);
+      const yearsToStandard = calculateYearsToFire(totalNetWorth, annualSavings, fireRealReturn, standardFireTarget);
+      const yearsToLean = calculateYearsToFire(totalNetWorth, annualSavings, fireRealReturn, leanFireTarget);
+      const yearsToFat = calculateYearsToFire(totalNetWorth, annualSavings, fireRealReturn, fatFireTarget);
+
+      const fireProgressPct = Math.min(100, (totalNetWorth / standardFireTarget) * 100);
+      const remainingFireAmount = Math.max(0, standardFireTarget - totalNetWorth);
+      const currentPassiveAnnuity = (totalNetWorth * swrFraction) / 12;
+
+      const crash15NetWorth = (totalStocks * 0.85) + totalSavings;
+      const crash30NetWorth = (totalStocks * 0.70) + totalSavings;
+      const yearsAfterCrash15 = calculateYearsToFire(crash15NetWorth, annualSavings, fireRealReturn, standardFireTarget);
+      const yearsAfterCrash30 = calculateYearsToFire(crash30NetWorth, annualSavings, fireRealReturn, standardFireTarget);
+
+      document.getElementById('valStressCrash15').textContent = formatMoney(crash15NetWorth);
+      document.getElementById('subStressCrash15').textContent = "Horizon FIRE : ~" + yearsAfterCrash15.toFixed(1) + " ans (+" + Math.max(0, yearsAfterCrash15 - yearsToStandard).toFixed(1) + " an)";
+      document.getElementById('valStressCrash30').textContent = formatMoney(crash30NetWorth);
+      document.getElementById('subStressCrash30').textContent = "Horizon FIRE : ~" + yearsAfterCrash30.toFixed(1) + " ans (+" + Math.max(0, yearsAfterCrash30 - yearsToStandard).toFixed(1) + " ans)";
+
+      document.getElementById('fireTargetNumber').textContent = formatMoney(standardFireTarget);
+      document.getElementById('fireProgressPercentBadge').textContent = fireProgressPct.toFixed(1) + "% FIRE";
+      document.getElementById('fireHorizonLabel').textContent = yearsToStandard >= 90 ? 'Epargne insuffisante' : "~" + yearsToStandard.toFixed(1) + " ans restants";
+      document.getElementById('fireRemainingAmountText').textContent = remainingFireAmount > 0 ? "Reste " + formatMoney(remainingFireAmount) : 'Independance Atteinte !';
+      document.getElementById('fireProgressBar').style.width = fireProgressPct + "%";
+
+      document.getElementById('valLeanFire').textContent = formatMoney(leanFireTarget);
+      document.getElementById('subLeanFireHorizon').textContent = "~" + yearsToLean.toFixed(1) + " ans (~" + (currentRealDate.getFullYear() + Math.round(yearsToLean)) + ")";
+
+      document.getElementById('valStandardFire').textContent = formatMoney(standardFireTarget);
+      document.getElementById('subStandardFireHorizon').textContent = "~" + yearsToStandard.toFixed(1) + " ans (~" + (currentRealDate.getFullYear() + Math.round(yearsToStandard)) + ")";
+
+      document.getElementById('valFatFire').textContent = formatMoney(fatFireTarget);
+      document.getElementById('subFatFireHorizon').textContent = "~" + yearsToFat.toFixed(1) + " ans (~" + (currentRealDate.getFullYear() + Math.round(yearsToFat)) + ")";
+
+      document.getElementById('valCoastFire').textContent = formatMoney(coastFireTarget);
+      document.getElementById('subCoastFireStatus').textContent = totalNetWorth >= coastFireTarget ? 'Atteint !' : "Objectif : " + formatMoney(coastFireTarget);
+
+      document.getElementById('valCurrentPassiveSafeAnnuity').textContent = formatMoney(currentPassiveAnnuity) + " / mois";
+      document.getElementById('heroFireSummaryText').textContent = "Standard FIRE : " + formatMoney(standardFireTarget) + " (~" + yearsToStandard.toFixed(1) + " ans)";
+
+      document.getElementById('sliderFireExpenses').value = baselineExpenses;
+      document.getElementById('sliderFireSwr').value = fireSwrRate;
+      document.getElementById('sliderFireReturn').value = fireRealReturn;
+      document.getElementById('labelFireExpenseVal').textContent = formatMoney(baselineExpenses) + " / mois";
+      document.getElementById('labelFireSwrVal').textContent = fireSwrRate.toFixed(1) + "% (x" + (100/fireSwrRate).toFixed(1) + ")";
+      document.getElementById('labelFireReturnVal').textContent = fireRealReturn.toFixed(1) + "% / an";
+
+      renderFireProjectionChart(totalNetWorth, annualSavings, standardFireTarget);
+    }
+
+    function renderFireProjectionChart(currentNW, annualSavings, targetFire) {
+      const ctx = document.getElementById('fireProjectionChart').getContext('2d');
+
+      const labels = [];
+      const netWorthCurve = [];
+      const fireTargetLine = [];
+      const r = fireRealReturn / 100;
+      let runningNW = currentNW;
+      const startYear = currentRealDate.getFullYear();
+      let targetCrossYear = null;
+
+      for (let i = 0; i <= 20; i++) {
+        labels.push(String(startYear + i));
+        netWorthCurve.push(Math.round(runningNW));
+        fireTargetLine.push(Math.round(targetFire));
+
+        if (runningNW >= targetFire && targetCrossYear === null) {
+          targetCrossYear = startYear + i;
+        }
+
+        runningNW = (runningNW * (1 + r)) + annualSavings;
+      }
+
+      document.getElementById('fireChartCrossDate').textContent = targetCrossYear ? "Liberte en " + targetCrossYear : "Horizon > 20 ans";
+
+      if (fireChartInstance) {
+        fireChartInstance.data.labels = labels;
+        fireChartInstance.data.datasets[0].data = netWorthCurve;
+        fireChartInstance.data.datasets[1].data = fireTargetLine;
+        fireChartInstance.update();
+        return;
+      }
+
+      fireChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Patrimoine Projete (EUR)',
+              data: netWorthCurve,
+              borderColor: '#C9A24B',
+              backgroundColor: 'rgba(201, 162, 75, 0.14)',
+              fill: true,
+              tension: 0.35,
+              borderWidth: 2.5
+            },
+            {
+              label: 'Seuil FIRE (4%)',
+              data: fireTargetLine,
+              borderColor: '#6E7BAE',
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 450 },
+          plugins: {
+            legend: { position: 'top', labels: { color: '#9DA0AB', boxWidth: 10, font: { size: 9, family: "'Inter', sans-serif" } } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#60636C', font: { size: 9 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#60636C', font: { size: 9 }, callback: (v) => (v/1000).toFixed(0) + 'k' } }
+          }
+        }
+      });
+    }
+
+    function buildCompleteFinancialContext() {
+      const monthKey = getSelectedMonthKey();
+      const monthTxList = transactions.filter(t => t.date && t.date.startsWith(monthKey));
+      const totalStocks = stocks.reduce((sum, s) => sum + (s.shares * s.currentPrice), 0);
+      const totalSavings = savings.reduce((sum, sa) => sum + sa.balance, 0);
+      const totalNetWorth = totalStocks + totalSavings;
+      const monthExpenses = monthTxList.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+      const monthSurplus = monthlyIncome - monthExpenses;
+      const savingsRate = monthlyIncome > 0 ? ((monthSurplus / monthlyIncome) * 100).toFixed(1) : 0;
+
+      const categoryBreakdown = {};
+      monthTxList.filter(t => t.type === 'expense').forEach(t => {
+        categoryBreakdown[t.category] = (categoryBreakdown[t.category] || 0) + t.amount;
+      });
+
+      const baselineExpenses = (fireCustomExpenses > 0) ? fireCustomExpenses : (monthExpenses > 0 ? monthExpenses : 1600);
+      const standardFireTarget = (baselineExpenses * 12) / (fireSwrRate / 100);
+
+      return {
+        month: getSelectedMonthName(),
+        netWorth: totalNetWorth,
+        milestoneGoal: milestoneGoal,
+        remainingToGoal: Math.max(0, milestoneGoal - totalNetWorth),
+        monthlyIncome: monthlyIncome,
+        monthExpenses: monthExpenses,
+        monthSurplus: monthSurplus,
+        savingsRate: savingsRate + "%",
+        fireTarget: standardFireTarget,
+        fireProgress: ((totalNetWorth / standardFireTarget) * 100).toFixed(1) + "%",
+        categories: categoryBreakdown,
+        stocks: stocks.map(s => ({
+          ticker: s.ticker,
+          shares: s.shares,
+          costBasis: s.avgPrice,
+          currentPrice: s.currentPrice,
+          totalValue: s.shares * s.currentPrice,
+          gainLossPct: (((s.currentPrice - s.avgPrice) / s.avgPrice) * 100).toFixed(1) + "%"
+        })),
+        savings: savings.map(sa => ({
+          name: sa.name,
+          balance: sa.balance,
+          apy: sa.apy + "%"
+        }))
+      };
+    }
+
+    async function runDeepAiAnalysis() {
+      const outBox = document.getElementById('aiOutputText');
+      outBox.innerHTML = "<div class=\"text-gold italic flex items-center gap-2\"><i data-lucide=\"loader\" class=\"w-4 h-4 animate-spin\"></i> L'IA analyse vos flux budgetaires et votre portefeuille...</div>";
+      lucide.createIcons();
+
+      const ctx = buildCompleteFinancialContext();
+
+      if (geminiApiKey) {
+        try {
+          const prompt = "Tu es un gestionnaire de patrimoine independant specialise dans l'investissement indiciel en euros (ETF World, actions europeennes) et le mouvement FIRE.\n" +
+            "Donnees reelles :\n" +
+            "- Patrimoine Total : " + ctx.netWorth.toFixed(0) + " EUR\n" +
+            "- Cible FIRE (4%) : " + ctx.fireTarget.toFixed(0) + " EUR (" + ctx.fireProgress + ")\n" +
+            "- Revenu Net : " + ctx.monthlyIncome + " EUR | Depenses : " + ctx.monthExpenses + " EUR\n" +
+            "- Epargne : " + ctx.monthSurplus + " EUR (Taux : " + ctx.savingsRate + ")\n" +
+            "- Portefeuille : " + JSON.stringify(ctx.stocks) + "\n\n" +
+            "Fournis un audit en 3 points :\n" +
+            "1. Diagnostic Budgetaire (Regle 50/30/20)\n" +
+            "2. Revue de Portefeuille (CW8, MC, BNP)\n" +
+            "3. Plan d'Action 30 Jours";
+
+          const res = await fetch("[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=)" + geminiApiKey, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 2048 }
+            })
+          });
+          const data = await res.json();
+          const responseText = data.candidates[0].content.parts[0].text;
+          outBox.innerHTML = "<div class=\"text-[#D9DBE0] text-xs leading-relaxed space-y-2\">" + responseText.replace(/\n/g, '<br>') + "</div>";
+          return;
+        } catch(e) {
+          console.warn('Fallback au moteur quantitatif local:', e);
+        }
+      }
+
+      setTimeout(() => {
+        const topStock = stocks.length > 0 ? stocks.reduce((max, s) => s.shares * s.currentPrice > max.shares * max.currentPrice ? s : max, stocks[0]) : null;
+
+        outBox.innerHTML = "<div class=\"space-y-3\">" +
+          "<div class=\"p-3 rounded-2xl bg-gold/10 border border-gold/25\">" +
+            "<div class=\"font-extrabold text-gold text-xs mb-1 flex items-center gap-1.5\">1. Diagnostic d'Independance FIRE (" + ctx.month + ")</div>" +
+            "<div class=\"text-[#D9DBE0] space-y-1 text-[11px]\">" +
+              "<div>Capital FIRE Requis : " + formatMoney(ctx.fireTarget) + " (" + ctx.fireProgress + " accompli).</div>" +
+              "<div>Taux d'Epargne Reel : <span class=\"text-gold font-black\">" + ctx.savingsRate + "</span> (+" + formatMoney(ctx.monthSurplus) + " investis par mois).</div>" +
+              "<div>Rente Sure Immediate : " + formatMoney((ctx.netWorth * 0.04) / 12) + " / mois sans toucher au capital.</div>" +
+            "</div>" +
+          "</div>" +
+          "<div class=\"p-3 rounded-2xl bg-steel/10 border border-steel/25\">" +
+            "<div class=\"font-extrabold text-[#B8C0EA] text-xs mb-1 flex items-center gap-1.5\">2. Intelligence Marches &amp; Portefeuille</div>" +
+            "<div class=\"text-[#D9DBE0] space-y-1 text-[11px]\">" +
+              "<div>Pilier : <span class=\"text-gold font-bold\">" + (topStock ? topStock.ticker : 'ETF Diversifies') + "</span> (" + (topStock ? formatMoney(topStock.shares * topStock.currentPrice) : 0) + "). Socle indiciel assurant la diversification mondiale.</div>" +
+              "<div>Rendement solide des livrets combine a la croissance des actions mondiales.</div>" +
+            "</div>" +
+          "</div>" +
+          "<div class=\"p-3 rounded-2xl bg-positive/10 border border-positive/25\">" +
+            "<div class=\"font-extrabold text-positive text-xs mb-1 flex items-center gap-1.5\">3. Recommandation Strategique</div>" +
+            "<div class=\"text-[#D9DBE0] text-[11px] leading-relaxed\">" +
+              "Injectez votre surplus de <strong>+" + formatMoney(ctx.monthSurplus) + "</strong> vers vos lignes d'actions chaque mois. A ce rythme, vous atteindrez votre Standard FIRE d'ici <strong>" + ((ctx.fireTarget - ctx.netWorth) / Math.max(1, ctx.monthSurplus * 12)).toFixed(0) + " ans</strong>." +
+            "</div>" +
+          "</div>" +
+        "</div>";
+        lucide.createIcons();
+      }, 500);
+    }
+
+    function copyFullFinancialPrompt() {
+      const ctx = buildCompleteFinancialContext();
+      const promptText = "Bilan financier pour " + ctx.month + " :\n" +
+        "- Patrimoine Total : " + formatMoney(ctx.netWorth) + "\n" +
+        "- Cible FIRE (4%) : " + formatMoney(ctx.fireTarget) + " (" + ctx.fireProgress + ")\n" +
+        "- Revenu Net : " + formatMoney(ctx.monthlyIncome) + "\n" +
+        "- Depenses Reelles : " + formatMoney(ctx.monthExpenses) + "\n" +
+        "- Epargne : " + formatMoney(ctx.monthSurplus) + " (Taux : " + ctx.savingsRate + ")\n" +
+        "- Portefeuille : " + JSON.stringify(ctx.stocks, null, 2) + "\n" +
+        "- Epargne Liquide : " + JSON.stringify(ctx.savings, null, 2);
+
+      navigator.clipboard.writeText(promptText);
+      showToast("Prompt copie dans le presse-papier.", 'success');
+    }
+
+    function renderAiStockNews() {
+      const container = document.getElementById('aiStockNewsFeed');
+      if (stocks.length === 0) {
+        container.innerHTML = "<div class=\"text-[#60636C] text-xs text-center py-4\">Ajoutez des actions pour voir les actualites.</div>";
+        return;
+      }
+
+      const newsLibrary = {
+        'CW8': {
+          title: 'Amundi MSCI World : Nouveaux Sommets Historiques',
+          impact: 'Haussier (+0.4%)',
+          impactColor: 'text-positive bg-positive/10 border-positive/30',
+          summary: 'Diversification sur plus de 1 400 entreprises mondiales avec une performance soutenue des grandes capitalisations.'
+        },
+        'MC': {
+          title: 'LVMH : Resilience du Luxe et Marges Elevees',
+          impact: 'Solide (+0.8%)',
+          impactColor: 'text-[#B8C0EA] bg-steel/10 border-steel/30',
+          summary: 'Stabilite des ventes dans la maroquinerie et la haute joaillerie avec un dividende en croissance reguliere.'
+        },
+        'BNP': {
+          title: 'BNP Paribas : Rendement de Dividende Robuste',
+          impact: 'Rendement (>6.5%)',
+          impactColor: 'text-gold bg-gold/10 border-gold/30',
+          summary: 'La rentabilite des credits et la politique de rachat d\'actions confortent la distribution de cash aux actionnaires.'
+        }
+      };
+
+      let feedHtml = "";
+      stocks.forEach(s => {
+        const item = newsLibrary[s.ticker] || {
+          title: "Suivi regulier pour " + s.ticker,
+          impact: 'Neutre',
+          impactColor: 'text-[#8E9097] bg-white/6 border-white/12',
+          summary: "Volume regulier sur " + s.ticker + ". Cours surveille : " + formatMoney(s.currentPrice, 2) + "."
+        };
+
+        feedHtml += "<div class=\"p-3.5 rounded-2xl bg-black/30 border border-white/6 space-y-1.5\">" +
+          "<div class=\"flex items-center justify-between\">" +
+            "<span class=\"text-xs font-black text-[#F3F1EC] flex items-center gap-1.5\">" +
+              "<span class=\"px-1.5 py-0.5 rounded bg-white/8 text-gold font-mono text-[10px]\">" + s.ticker + "</span>" +
+              item.title +
+            "</span>" +
+            "<span class=\"text-[9px] font-bold px-2 py-0.5 rounded-full border " + item.impactColor + "\">" + item.impact + "</span>" +
+          "</div>" +
+          "<p class=\"text-[11px] text-[#9DA0AB] leading-relaxed\">" + item.summary + "</p>" +
+        "</div>";
+      });
+
+      container.innerHTML = feedHtml;
+    }
+
+    function triggerSubAgents() {
+      const monthKey = getSelectedMonthKey();
+      const monthTxList = transactions.filter(t => t.date && t.date.startsWith(monthKey));
+      const totalStocks = stocks.reduce((sum, s) => sum + (s.shares * s.currentPrice), 0);
+      const totalSavings = savings.reduce((sum, sa) => sum + sa.balance, 0);
+      const totalNetWorth = totalStocks + totalSavings;
+
+      const subs = {};
+      monthTxList.filter(t => t.type === 'expense' && t.category === 'Abonnements').forEach(t => {
+        subs[t.title] = (subs[t.title] || 0) + t.amount;
+      });
+      const subTotal = Object.values(subs).reduce((a, b) => a + b, 0);
+      document.getElementById('agentBudgetOutput').textContent = subTotal > 0
+        ? "Detecte " + Object.keys(subs).length + " abonnement(s) pour " + formatMoney(subTotal, 2) + "/mois. Verifiez ceux que vous n'utilisez plus."
+        : "Aucun abonnement recurrent detecte ce mois-ci.";
+
+      const winner = stocks.length > 0 ? stocks.reduce((max, s) => {
+        const plPct = ((s.currentPrice - s.avgPrice) / s.avgPrice) * 100;
+        const maxPct = ((max.currentPrice - max.avgPrice) / max.avgPrice) * 100;
+        return plPct > maxPct ? s : max;
+      }, stocks[0]) : null;
+      document.getElementById('agentScoutText').textContent = winner
+        ? winner.ticker + " est votre meilleure ligne (" + (((winner.currentPrice - winner.avgPrice) / winner.avgPrice) * 100).toFixed(1) + "% depuis l'achat). Momentum a surveiller."
+        : "Aucune position a analyser pour le moment.";
+
+      const currentStockPct = totalNetWorth > 0 ? (totalStocks / totalNetWorth) * 100 : 0;
+      const drift = currentStockPct - targetStocksPercent;
+      document.getElementById('agentDriftText').textContent = Math.abs(drift) < 3
+        ? "Allocation alignee sur la cible (" + targetStocksPercent + "% actions). Rien a ajuster."
+        : "Derive de " + Math.abs(drift).toFixed(1) + " pts vs cible. " + (drift > 0 ? "Reduisez le rythme d'achat d'actions." : "Accelerez le DCA vers les actions.");
+
+      const monthExpenses = monthTxList.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+      const runway = monthExpenses > 0 ? (totalSavings / monthExpenses) : 99;
+      document.getElementById('agentCashText').textContent = runway >= 6
+        ? "Coussin de securite solide : " + runway.toFixed(1) + " mois de depenses couverts."
+        : "Coussin de securite sous 6 mois (" + runway.toFixed(1) + " mois). Priorisez l'epargne cash avant d'investir davantage.";
+
+      showToast("Agents recalcules.", 'success');
+    }
+
+    async function fetchStockPrices() {
+      const refreshIcon = document.getElementById('refreshIcon');
+      refreshIcon.classList.add('animate-spin');
+
+      if (!finnhubKey) {
+        stocks.forEach(s => {
+          const delta = (Math.random() - 0.47) * 2.2;
+          s.currentPrice = Math.max(1, +(s.currentPrice + delta).toFixed(2));
+          s.dayChangePct = +((Math.random() - 0.48) * 3).toFixed(2);
+        });
+        showToast("Cours simules (ajoutez une cle Finnhub pour du reel).", 'default');
+      } else {
+        for (let item of stocks) {
+          try {
+            const res = await fetch("[https://finnhub.io/api/v1/quote?symbol=](https://finnhub.io/api/v1/quote?symbol=)" + item.ticker + "&token=" + finnhubKey);
+            const data = await res.json();
+            if (data && data.c) {
+              item.currentPrice = data.c;
+              item.dayChangePct = data.dp ? +data.dp.toFixed(2) : 0;
+            }
+          } catch (e) {
+            console.error('Finnhub error:', e);
+          }
+        }
+        showToast("Cours mis a jour.", 'success');
+      }
+
+      saveState();
+      renderApp();
+
+      setTimeout(() => {
+        refreshIcon.classList.remove('animate-spin');
+      }, 500);
+    }
+
+    function formatFriendlyDateHeader(dateStr) {
+      const parts = dateStr.split('-');
+      const y = Number(parts[0]);
+      const m = Number(parts[1]);
+      const d = Number(parts[2]);
+      const dateObj = new Date(y, m - 1, d);
+      const now = new Date();
+      const todayStr = now.toISOString().split('T')[0];
+      const yest = new Date(now);
+      yest.setDate(now.getDate() - 1);
+      const yesterdayStr = yest.toISOString().split('T')[0];
+
+      if (dateStr === todayStr) {
+        return "Aujourd'hui";
+      } else if (dateStr === yesterdayStr) {
+        return "Hier";
+      } else {
+        const dayName = dateObj.toLocaleDateString('fr-FR', { weekday: 'short' });
+        const monthName = dateObj.toLocaleDateString('fr-FR', { month: 'short' });
+        return dayName.charAt(0).toUpperCase() + dayName.slice(1) + " " + d + " " + monthName;
+      }
+    }
+
+    function renderApp() {
+      const monthKey = getSelectedMonthKey();
+      const monthTransactions = transactions.filter(t => t.date && t.date.startsWith(monthKey));
+      
+      const totalStocks = stocks.reduce((sum, s) => sum + (s.shares * s.currentPrice), 0);
+      const totalStockCost = stocks.reduce((sum, s) => sum + (s.shares * s.avgPrice), 0);
+      const stockPL = totalStocks - totalStockCost;
+      const stockPLPct = totalStockCost > 0 ? (stockPL / totalStockCost) * 100 : 0;
+
+      const totalSavings = savings.reduce((sum, sa) => sum + sa.balance, 0);
+      const estAnnualInterest = savings.reduce((sum, sa) => sum + (sa.balance * (sa.apy / 100)), 0);
+      const totalNetWorth = totalStocks + totalSavings;
+
+      const monthExpenses = monthTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+      const monthExtraIncome = monthTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+      const monthTotalIncome = monthlyIncome + monthExtraIncome;
+      const monthSurplus = monthTotalIncome - monthExpenses;
+      const savingsRate = monthTotalIncome > 0 ? ((Math.max(0, monthSurplus) / monthTotalIncome) * 100).toFixed(0) : 0;
+
+      const daysInMonth = new Date(currentSelectedYear, currentSelectedMonth + 1, 0).getDate();
+      const isCurrentActiveMonth = (currentSelectedYear === currentRealDate.getFullYear() && currentSelectedMonth === currentRealDate.getMonth());
+      const daysRemaining = isCurrentActiveMonth ? Math.max(1, daysInMonth - currentRealDate.getDate()) : daysInMonth;
+      const dailySafe = (Math.max(0, monthSurplus) / daysRemaining).toFixed(2);
+      const runwayMonths = monthExpenses > 0 ? (totalSavings / monthExpenses).toFixed(1) : '99';
+
+      const healthScore = calculateFinancialHealthScore(Number(savingsRate), Number(runwayMonths), totalStocks, totalNetWorth);
+      const healthBadge = document.getElementById('financialHealthScoreBadge');
+      healthBadge.innerHTML = "<i data-lucide=\"activity\" class=\"w-3 h-3\"></i> " + healthScore + "/100";
+      const healthTierClass = healthScore >= 80 ? 'bg-positive/12 text-positive border-positive/30' : healthScore >= 60 ? 'bg-gold/12 text-gold border-gold/30' : 'bg-negative/12 text-negative border-negative/30';
+      healthBadge.className = "text-xs font-black font-mono px-2.5 py-1 rounded-full border flex items-center gap-1 justify-end " + healthTierClass;
+
+      animateHeroNetWorth(totalNetWorth);
+      
+      const goalPct = Math.min(100, (totalNetWorth / (milestoneGoal || 1)) * 100);
+      const remainingGoal = Math.max(0, milestoneGoal - totalNetWorth);
+      
+      document.getElementById('heroMilestoneTitle').textContent = "Objectif : " + formatMoney(milestoneGoal);
+      document.getElementById('heroRemainingGoalText').textContent = remainingGoal > 0 ? "Reste " + formatMoney(remainingGoal) : 'Objectif Atteint !';
+      document.getElementById('heroProgressBar').style.width = goalPct + "%";
+      document.getElementById('athIndicator').textContent = "ATH : " + formatMoney(Math.max(totalNetWorth, 92400));
+
+      document.getElementById('kpiPlusValue').textContent = (stockPL >= 0 ? '+' : '') + formatMoney(stockPL);
+      document.getElementById('kpiPlusValue').className = stockPL >= 0 ? 'text-xs font-black text-positive mt-0.5 num-mono privacy-blur' : 'text-xs font-black text-negative mt-0.5 num-mono privacy-blur';
+      document.getElementById('kpiPlusValuePct').textContent = (stockPL >= 0 ? '+' : '') + stockPLPct.toFixed(1) + "%";
+      document.getElementById('kpiPlusValuePct').className = stockPL >= 0 ? 'text-[9px] text-positive/80 font-bold num-mono' : 'text-[9px] text-negative/80 font-bold num-mono';
+      document.getElementById('kpiPassiveYield').textContent = formatMoney(estAnnualInterest + (totalStocks * 0.018));
+
+      document.getElementById('stocksSubTotal').textContent = formatMoney(totalStocks);
+      document.getElementById('stocksPLSub').textContent = (stockPL >= 0 ? '+' : '') + formatMoney(stockPL) + " (" + stockPLPct.toFixed(1) + "%)";
+      document.getElementById('savingsSubTotal').textContent = formatMoney(totalSavings);
+      document.getElementById('savingsYieldSub').textContent = "+" + formatMoney(estAnnualInterest) + "/an";
+
+      document.getElementById('summaryIncome').textContent = formatMoney(monthTotalIncome);
+      document.getElementById('summaryExpenses').textContent = formatMoney(monthExpenses);
+      document.getElementById('summarySurplus').textContent = (monthSurplus >= 0 ? '+' : '') + formatMoney(monthSurplus);
+      document.getElementById('savingsRateBadge').textContent = savingsRate + "% Epargne";
+
+      document.getElementById('currentMonthLabel').textContent = getSelectedMonthName();
+      document.getElementById('currentMonthDateRange').textContent = "1 - " + daysInMonth + " " + getSelectedMonthName().split(' ')[0];
+
+      document.getElementById('monthIncomeTotal').textContent = "+" + formatMoney(monthTotalIncome);
+      document.getElementById('monthExpenseTotal').textContent = "-" + formatMoney(monthExpenses);
+      document.getElementById('monthBalanceTotal').textContent = (monthSurplus >= 0 ? '+' : '-') + formatMoney(Math.abs(monthSurplus));
+      document.getElementById('monthBalanceTotal').className = monthSurplus >= 0 ? 'text-xs font-black text-positive mt-0.5 block num-mono privacy-blur' : 'text-xs font-black text-negative mt-0.5 block num-mono privacy-blur';
+
+      document.getElementById('dailySafeSpend').textContent = formatMoney(Number(dailySafe), 2);
+      document.getElementById('monthlyLeftoverText').textContent = "Surplus : " + formatMoney(monthSurplus) + " (" + daysRemaining + " j restants)";
+      document.getElementById('budgetTotalSpentBadge').textContent = "Total : " + formatMoney(monthExpenses);
+      document.getElementById('monthTxCountBadge').textContent = monthTransactions.length + " operations";
+
+      document.getElementById('stocksCountBadge').textContent = stocks.length;
+      document.getElementById('savingsCountBadge').textContent = savings.length;
+
+      renderGroupedTransactionFeed(monthTransactions);
+      renderCategoryProgressBars(monthTransactions, monthExpenses);
+      renderStocksList(totalNetWorth);
+      renderSavingsList();
+      renderDividendsView(totalStocks);
+      renderSmartDcaOptimizer(monthSurplus, totalStocks, totalSavings, totalNetWorth);
+      renderRebalanceNotice(totalStocks, totalSavings, totalNetWorth);
+      renderChart(totalStocks, totalSavings);
+      renderExpenseCategoryChart(monthTransactions);
+      renderAiStockNews();
+
+      renderFireEngine(totalNetWorth, monthExpenses, monthSurplus, totalStocks, totalSavings);
+
+      applyPrivacyModeUI();
+      lucide.createIcons();
+    }
+
+    // Initialisation
+    document.getElementById('targetSlider').value = targetStocksPercent;
+    document.getElementById('sliderStockVal').textContent = targetStocksPercent + "%";
+    document.getElementById('sliderSavingsVal').textContent = (100 - targetStocksPercent) + "%";
+    renderApp();
+  </script>
+</body>
+</html>
